@@ -1,0 +1,14 @@
+{
+  "name": "lastro",
+  "private": true,
+  "packageManager": "pnpm@11.22.0",
+  "scripts": {
+    "dev": "pnpm --filter @lastro/web dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test:e2e": "pnpm --filter @lastro/web test:e2e",
+    "lighthouse": "pnpm --filter @lastro/web lighthouse"
+  }
+}
