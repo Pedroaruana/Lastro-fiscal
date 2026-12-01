@@ -1,0 +1,39 @@
+name: Bug
+description: Algo não funciona como deveria.
+title: 'fix: '
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu
+      description: Descreva o problema e o que você esperava que acontecesse.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Como reproduzir
+      placeholder: |
+        1. Acesse /app/conciliacao
+        2. Clique em ...
+        3. Veja o erro
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Ambiente
+      placeholder: Chrome 140 no Windows 11, commit 38a5ce3
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Prints ou logs
+      description: Sem dados reais de clientes. Mascare CNPJ, CPF e valores.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacidade
+      options:
+        - label: Confirmo que não incluí dados reais de clientes nesta issue.
+          required: true

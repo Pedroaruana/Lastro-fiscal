@@ -1,0 +1,7 @@
+# Dono padrão de todo o repositório: revisão solicitada automaticamente em cada PR.
+* @Pedroaruana
+
+# Áreas sensíveis: segurança, autenticação e pipeline.
+/SECURITY.md @Pedroaruana
+/.github/ @Pedroaruana
+/apps/web/src/lib/totp.ts @Pedroaruana
