@@ -1,0 +1,27 @@
+name: Sugestão
+description: Ideia de funcionalidade ou melhoria.
+title: 'feat: '
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qual problema isso resolve
+      description: Conte a dor do escritório ou do desenvolvedor, não só a solução.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposta
+    validations:
+      required: true
+  - type: textarea
+    id: metric
+    attributes:
+      label: Como medir se deu certo
+      placeholder: Tempo por documento cai de X para Y, taxa de conciliação automática sobe de A para B
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas
