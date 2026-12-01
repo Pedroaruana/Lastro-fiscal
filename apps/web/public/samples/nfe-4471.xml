@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe412611000000000001550010000044711000004471" versao="4.00">
+      <ide><cUF>41</cUF><natOp>Venda de mercadoria</natOp><mod>55</mod><serie>1</serie><nNF>4471</nNF><dhEmi>2026-11-01T10:00:00-03:00</dhEmi><tpNF>1</tpNF></ide>
+      <emit><CNPJ>12345678000195</CNPJ><xNome>CAFE BURITI LTDA</xNome></emit>
+      <dest><CNPJ>23456789000110</CNPJ><xNome>HOTEL AROEIRA LTDA</xNome></dest>
+      <total><ICMSTot><vProd>1240.00</vProd><vNF>1240.00</vNF></ICMSTot></total>
+    </infNFe>
+  </NFe>
+</nfeProc>

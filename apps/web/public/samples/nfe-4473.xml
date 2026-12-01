@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe412611000000000001550010000044731000004473" versao="4.00">
+      <ide><cUF>41</cUF><natOp>Venda de mercadoria</natOp><mod>55</mod><serie>1</serie><nNF>4473</nNF><dhEmi>2026-11-04T10:00:00-03:00</dhEmi><tpNF>1</tpNF></ide>
+      <emit><CNPJ>12345678000195</CNPJ><xNome>CAFE BURITI LTDA</xNome></emit>
+      <dest><CNPJ>45678901000130</CNPJ><xNome>MERCADO CERRADO EIRELI</xNome></dest>
+      <total><ICMSTot><vProd>890.00</vProd><vNF>890.00</vNF></ICMSTot></total>
+    </infNFe>
+  </NFe>
+</nfeProc>

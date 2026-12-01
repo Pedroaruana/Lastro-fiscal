@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe412611000000000001550010000044751000004475" versao="4.00">
+      <ide><cUF>41</cUF><natOp>Venda de mercadoria</natOp><mod>55</mod><serie>1</serie><nNF>4475</nNF><dhEmi>2026-11-06T10:00:00-03:00</dhEmi><tpNF>1</tpNF></ide>
+      <emit><CNPJ>12345678000195</CNPJ><xNome>CAFE BURITI LTDA</xNome></emit>
+      <dest><CNPJ>67890123000150</CNPJ><xNome>PADARIA IPE LTDA</xNome></dest>
+      <total><ICMSTot><vProd>2075.90</vProd><vNF>2075.90</vNF></ICMSTot></total>
+    </infNFe>
+  </NFe>
+</nfeProc>
