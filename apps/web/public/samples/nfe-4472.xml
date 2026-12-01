@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe412611000000000001550010000044721000004472" versao="4.00">
+      <ide><cUF>41</cUF><natOp>Compra para comercializacao</natOp><mod>55</mod><serie>1</serie><nNF>4472</nNF><dhEmi>2026-11-02T10:00:00-03:00</dhEmi><tpNF>1</tpNF></ide>
+      <emit><CNPJ>34567890000120</CNPJ><xNome>LATICINIOS SERRA AZUL LTDA</xNome></emit>
+      <dest><CNPJ>12345678000195</CNPJ><xNome>CAFE BURITI LTDA</xNome></dest>
+      <total><ICMSTot><vProd>3118.40</vProd><vNF>3118.40</vNF></ICMSTot></total>
+    </infNFe>
+  </NFe>
+</nfeProc>
