@@ -1,0 +1,39 @@
+{
+  "measuredAt": null,
+  "commit": null,
+  "source": "docs/benchmarks",
+  "metrics": [
+    {
+      "key": "p95",
+      "label": "p95 da API",
+      "unit": "ms",
+      "value": null,
+      "baseline": null,
+      "how": "k6, 200 VUs, 5 min, rota de conciliação"
+    },
+    {
+      "key": "perDoc",
+      "label": "tempo por documento",
+      "unit": "s",
+      "value": null,
+      "baseline": null,
+      "how": "pipeline completo, lote de 500 documentos"
+    },
+    {
+      "key": "cost",
+      "label": "custo de IA por documento",
+      "unit": "R$",
+      "value": null,
+      "baseline": null,
+      "how": "tokens medidos com prompt caching e roteamento de modelo"
+    },
+    {
+      "key": "accuracy",
+      "label": "precisão no dataset de avaliação",
+      "unit": "%",
+      "value": null,
+      "baseline": null,
+      "how": "500 documentos rotulados, gate no CI"
+    }
+  ]
+}
