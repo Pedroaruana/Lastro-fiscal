@@ -28,7 +28,7 @@ const MarketingNav = () => {
     <nav
       className={`fixed inset-x-0 top-0 z-40 flex items-center gap-8 border-b px-5 py-5 text-sm transition duration-500 md:px-10 ${scrolled ? 'border-line bg-bg/85 backdrop-blur-md' : 'border-transparent'}`}
     >
-      <span className="mr-auto flex items-center gap-3">
+      <div className="mr-auto flex items-center gap-3">
         <Logo />
         <Link
           to="/changelog"
@@ -36,7 +36,7 @@ const MarketingNav = () => {
         >
           v0.1.0
         </Link>
-      </span>
+      </div>
       {NAV.map(n => (
         <a key={n.href} href={n.href} className="hidden text-muted transition hover:text-ink lg:block">
           {n.label}
