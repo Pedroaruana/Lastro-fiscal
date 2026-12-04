@@ -1,0 +1,33 @@
+{
+  "measuredAt": "2026-11-30",
+  "totalJs": {
+    "rawKb": 443.6,
+    "gzipKb": 148.1
+  },
+  "routes": [
+    {
+      "route": "/",
+      "chunks": 6,
+      "rawKb": 371.9,
+      "gzipKb": 119.8
+    },
+    {
+      "route": "/entrar",
+      "chunks": 4,
+      "rawKb": 347.6,
+      "gzipKb": 110.3
+    },
+    {
+      "route": "/app",
+      "chunks": 5,
+      "rawKb": 349.5,
+      "gzipKb": 111.3
+    },
+    {
+      "route": "/app/conciliacao",
+      "chunks": 6,
+      "rawKb": 351.3,
+      "gzipKb": 112.7
+    }
+  ]
+}
