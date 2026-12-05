@@ -35,7 +35,7 @@ const Ticker = () => {
   }, [])
   const rows = Array.from({ length: 4 }, (_, k) => TICKER[(i + k) % TICKER.length]!)
   return (
-    <div className="overflow-hidden rounded-2xl border border-line-strong bg-bg/70 font-mono text-[12px] backdrop-blur-md">
+    <div className="overflow-hidden rounded-2xl border border-line-strong bg-bg/90 font-mono text-[12px]">
       <div className="flex justify-between border-b border-line px-4 py-2.5 text-[11px] text-muted">
         <span>
           <i className="mr-2 inline-block size-1.5 animate-pulse rounded-full bg-sap" />

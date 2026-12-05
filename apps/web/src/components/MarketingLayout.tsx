@@ -26,7 +26,7 @@ const MarketingNav = () => {
 
   return (
     <nav
-      className={`fixed inset-x-0 top-0 z-40 flex items-center gap-8 border-b px-5 py-5 text-sm transition duration-500 md:px-10 ${scrolled ? 'border-line bg-bg/85 backdrop-blur-md' : 'border-transparent'}`}
+      className={`fixed inset-x-0 top-0 z-40 flex items-center gap-8 border-b px-5 py-5 text-sm transition duration-500 md:px-10 ${scrolled ? 'border-line bg-bg/95' : 'border-transparent'}`}
     >
       <div className="mr-auto flex items-center gap-3">
         <Logo />

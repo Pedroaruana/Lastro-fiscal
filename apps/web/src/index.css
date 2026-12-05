@@ -44,7 +44,7 @@
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line-strong bg-bg/40 px-5 py-2.5 text-sm text-ink backdrop-blur-sm transition hover:-translate-y-px hover:border-sap disabled:pointer-events-none disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line-strong bg-bg/70 px-5 py-2.5 text-sm text-ink transition hover:-translate-y-px hover:border-sap disabled:pointer-events-none disabled:opacity-40;
   }
   .btn-primary {
     @apply border-sap bg-sap text-sap-ink hover:bg-sap/90;
