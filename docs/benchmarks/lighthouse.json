@@ -1,0 +1,34 @@
+{
+  "measuredAt": "2026-12-01",
+  "preset": "desktop",
+  "runs": 3,
+  "pages": {
+    "/": {
+      "performance": 99,
+      "accessibility": 99,
+      "bestPractices": 100,
+      "seo": 100,
+      "lcpMs": 647,
+      "tbtMs": 0,
+      "cls": 0.014
+    },
+    "/entrar": {
+      "performance": 97,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100,
+      "lcpMs": 629,
+      "tbtMs": 0,
+      "cls": 0.092
+    },
+    "/legal": {
+      "performance": 97,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100,
+      "lcpMs": 639,
+      "tbtMs": 0,
+      "cls": 0.104
+    }
+  }
+}

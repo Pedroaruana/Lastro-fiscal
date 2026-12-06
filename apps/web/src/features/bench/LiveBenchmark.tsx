@@ -43,7 +43,7 @@ export const LiveBenchmark = () => {
   const manualHours = (SIZE * MANUAL_MIN) / 60
 
   return (
-    <div ref={ref} className="mx-auto mt-10 max-w-[760px] rounded-2xl border border-line-strong bg-bg/75 text-left backdrop-blur-md">
+    <div ref={ref} className="mx-auto mt-10 max-w-[760px] rounded-2xl border border-line-strong bg-bg/90 text-left">
       <div className="flex items-center justify-between border-b border-line px-5 py-3 font-mono text-[11px] text-muted">
         <span>
           <i className={`mr-2 inline-block size-1.5 rounded-full ${running ? 'animate-pulse bg-resin' : 'bg-sap'}`} />

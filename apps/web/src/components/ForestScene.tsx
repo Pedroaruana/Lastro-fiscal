@@ -11,7 +11,13 @@ type LayerDef = {
   gap: number
   fog: number
 }
-type Layer = LayerDef & { path: Path2D }
+type Layer = LayerDef & { img: HTMLCanvasElement }
+type Fog = { img: HTMLCanvasElement; w: number; h: number }
+
+const PAD = 24
+const LAYER_H = 1.5
+const FOG_SCALE = 0.25
+const FRAME_MS = 1000 / 30
 
 const LAYERS: LayerDef[] = [
   { depth: 0.06, top: '#5C735F', bottom: '#4A6150', count: 70, hMin: 0.1, hMax: 0.17, base: 0.62, gap: 0, fog: 0.1 },
@@ -102,12 +108,13 @@ const ridge = (W: number, H: number, base: number, amp: number, seed: number) =>
   return p
 }
 
-const fogBand = (w: number, h: number, seed: number, alpha: number) => {
+const fogBand = (w: number, h: number, seed: number, alpha: number): Fog => {
   const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
+  c.width = Math.ceil(w * FOG_SCALE)
+  c.height = Math.ceil(h * FOG_SCALE)
   const g = c.getContext('2d')
-  if (!g) return c
+  if (!g) return { img: c, w, h }
+  g.scale(FOG_SCALE, FOG_SCALE)
   const rnd = seeded(seed)
   for (let i = 0; i < 80; i++) {
     const x = rnd() * w
@@ -126,6 +133,22 @@ const fogBand = (w: number, h: number, seed: number, alpha: number) => {
       g.restore()
     }
   }
+  return { img: c, w, h }
+}
+
+const layerBitmap = (d: LayerDef, path: Path2D, W: number, H: number, dpr: number) => {
+  const c = document.createElement('canvas')
+  c.width = Math.ceil((W + PAD * 2) * dpr)
+  c.height = Math.ceil(H * LAYER_H * dpr)
+  const g = c.getContext('2d')
+  if (!g) return c
+  g.scale(dpr, dpr)
+  g.translate(PAD, 0)
+  const grad = g.createLinearGradient(0, H * (d.base - d.hMax), 0, H * d.base)
+  grad.addColorStop(0, d.top)
+  grad.addColorStop(1, d.bottom)
+  g.fillStyle = grad
+  g.fill(path)
   return c
 }
 
@@ -143,16 +166,27 @@ export const ForestScene = ({ dawnAtEnd = false }: { dawnAtEnd?: boolean }) => {
     let t = 0
     let scrollY = window.scrollY
     let raf = 0
+    let last = 0
     let layers: Layer[] = []
-    let fogs: HTMLCanvasElement[] = []
+    let fogs: Fog[] = []
     let ridges: Path2D[] = []
 
-    const build = () => {
+    let generation = 0
+    const idle = (fn: () => void) => {
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(fn, { timeout: 120 })
+      else setTimeout(fn, 16)
+    }
+
+    const build = (dpr: number) => {
+      const gen = ++generation
       const rnd = seeded(11)
-      layers = LAYERS.map(d => {
+      layers = []
+      fogs = []
+      ridges = [ridge(W, H, 0.56, 0.07, 3), ridge(W, H, 0.6, 0.05, 9)]
+      const steps = LAYERS.map((d, i) => () => {
         const p = new Path2D()
         const xs: number[] = []
-        for (let i = 0; i < d.count; i++) {
+        for (let k = 0; k < d.count; k++) {
           let fx = rnd() * 1.3 - 0.15
           if (d.gap && Math.abs(fx - 0.5) < d.gap) fx = fx < 0.5 ? fx - d.gap : fx + d.gap
           xs.push(fx)
@@ -162,10 +196,17 @@ export const ForestScene = ({ dawnAtEnd = false }: { dawnAtEnd?: boolean }) => {
           const h = H * (d.hMin + rnd() * (d.hMax - d.hMin))
           spruce(p, rnd, fx * W, H * d.base + rnd() * H * 0.025, h, h * (0.2 + rnd() * 0.08))
         })
-        return { ...d, path: p }
+        layers[i] = { ...d, img: layerBitmap(d, p, W, H, dpr) }
+        fogs[i] = fogBand(Math.ceil(W * 1.5), Math.ceil(H * 0.5), 97 + i * 31, d.fog || 0.06)
       })
-      ridges = [ridge(W, H, 0.56, 0.07, 3), ridge(W, H, 0.6, 0.05, 9)]
-      fogs = LAYERS.map((l, i) => fogBand(Math.ceil(W * 1.5), Math.ceil(H * 0.5), 97 + i * 31, l.fog || 0.06))
+      const run = () => {
+        if (gen !== generation) return
+        steps.shift()?.()
+        paint()
+        if (steps.length) idle(run)
+        else if (!reduced && !raf) raf = requestAnimationFrame(loop)
+      }
+      idle(run)
     }
 
     const resize = () => {
@@ -175,21 +216,18 @@ export const ForestScene = ({ dawnAtEnd = false }: { dawnAtEnd?: boolean }) => {
       cv.width = W * dpr
       cv.height = H * dpr
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      build()
+      build(dpr)
     }
 
     const drawFog = (i: number, y: number, speed: number) => {
       const fog = fogs[i]
       if (!fog) return
-      const fw = fog.width
-      const x = -((t * speed) % fw)
-      ctx.drawImage(fog, x, y, fw, fog.height)
-      ctx.drawImage(fog, x + fw, y, fw, fog.height)
+      const x = -((t * speed) % fog.w)
+      ctx.drawImage(fog.img, x, y, fog.w, fog.h)
+      ctx.drawImage(fog.img, x + fog.w, y, fog.w, fog.h)
     }
 
-    const draw = () => {
-      if (!reduced) t += 1 / 60
-
+    const paint = () => {
       const maxScroll = Math.max(document.documentElement.scrollHeight - H, 0)
       const dawn = dawnAtEnd && maxScroll > H * 2 ? clamp01((scrollY - (maxScroll - H * 1.4)) / (H * 1.2)) : 0
       const heroScroll = Math.min(scrollY, H) * (1 - dawn)
@@ -208,16 +246,10 @@ export const ForestScene = ({ dawnAtEnd = false }: { dawnAtEnd?: boolean }) => {
       })
 
       layers.forEach((l, i) => {
+        if (!l) return
         const sway = Math.sin(t * 0.07 + i * 1.3) * 10 * l.depth
         const lift = -heroScroll * l.depth * 0.35
-        const g = ctx.createLinearGradient(0, H * (l.base - l.hMax), 0, H * l.base)
-        g.addColorStop(0, l.top)
-        g.addColorStop(1, l.bottom)
-        ctx.save()
-        ctx.translate(sway, lift)
-        ctx.fillStyle = g
-        ctx.fill(l.path)
-        ctx.restore()
+        ctx.drawImage(l.img, sway - PAD, lift, W + PAD * 2, H * LAYER_H)
         drawFog(i, H * (l.base - 0.33) + lift, 5 + i * 6)
       })
 
@@ -226,24 +258,31 @@ export const ForestScene = ({ dawnAtEnd = false }: { dawnAtEnd?: boolean }) => {
       ground.addColorStop(1, 'rgba(4,10,7,.75)')
       ctx.fillStyle = ground
       ctx.fillRect(0, 0, W, H)
+    }
 
-      if (!reduced) raf = requestAnimationFrame(draw)
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop)
+      if (now - last < FRAME_MS) return
+      t += Math.min(now - (last || now), 100) / 1000
+      last = now
+      paint()
     }
 
     const onScroll = () => {
       scrollY = window.scrollY
-      if (reduced) draw()
+      if (reduced) paint()
     }
     const onResize = () => {
       resize()
-      if (reduced) draw()
+      paint()
     }
 
     resize()
-    draw()
+    paint()
     window.addEventListener('resize', onResize)
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
+      generation++
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', onResize)
       window.removeEventListener('scroll', onScroll)
