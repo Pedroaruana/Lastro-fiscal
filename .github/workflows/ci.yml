@@ -85,3 +85,19 @@ jobs:
           path: apps/web/.lighthouseci
           retention-days: 7
           include-hidden-files: true
+
+  infra:
+    name: terraform (fmt e validate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: infra/terraform/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
