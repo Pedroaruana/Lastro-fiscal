@@ -57,7 +57,6 @@ Requisitos: conta AWS, [AWS CLI](https://aws.amazon.com/cli/) e [Terraform](http
    | `CLOUDFRONT_DISTRIBUTION_ID` | output `distribution_id` |
    | `SITE_URL` | output `site_url` (usado em canonical, sitemap e Open Graph) |
 
-   Em Settings > Environments, crie o ambiente `production`. Dá para exigir aprovação manual antes de publicar.
 4. **Publicar.** Qualquer push na `main` que mexa em `apps/web` dispara o deploy. Também dá para rodar
    manualmente em Actions > deploy > Run workflow.
 
@@ -65,7 +64,10 @@ Enquanto `AWS_DEPLOY_ROLE_ARN` não existir, o workflow de deploy é pulado e o 
 
 ## Segurança
 
-- Sem chave de acesso no GitHub: o papel só pode ser assumido por `repo:Pedroaruana/Lastro-fiscal:ref:refs/heads/main`.
+- Sem chave de acesso no GitHub: o papel só pode ser assumido pela branch `main` deste repositório. O claim `sub`
+  usa os IDs numéricos do dono e do repositório (formato imutável), então renomear ou recriar o repositório não
+  herda a permissão. Para outro repositório, ajuste `github_subject_prefix` com o valor de
+  `gh api repos/DONO/REPO/actions/oidc/customization/sub`.
 - Bucket sem acesso público (as quatro travas ligadas) e política que libera leitura apenas para esta distribuição.
 - A CSP fica em [`csp.txt`](../infra/terraform/web/csp.txt), e o teste `e2e/csp.spec.ts` roda o site inteiro com essa
   política: demo, Web Worker, QR code do 2FA e a prova de que script injetado é bloqueado.

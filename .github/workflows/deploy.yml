@@ -24,7 +24,7 @@ jobs:
     if: ${{ vars.AWS_DEPLOY_ROLE_ARN != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: production
+    # Sem "environment": ele mudaria o claim sub do OIDC, que a AWS exige ser o da branch main.
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
