@@ -1,0 +1,12 @@
+{
+  "name": "@lastro/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm dlx wrangler@4 dev",
+    "deploy": "pnpm dlx wrangler@4 deploy",
+    "eval:baseline": "node eval/run.ts baseline",
+    "eval:ollama": "node eval/run.ts ollama"
+  }
+}

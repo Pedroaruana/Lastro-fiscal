@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://lastro.app/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://lastro.app/entrar</loc><priority>0.5</priority></url>
-  <url><loc>https://lastro.app/cadastro</loc><priority>0.7</priority></url>
-  <url><loc>https://lastro.app/changelog</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://lastro.app/status</loc><priority>0.3</priority></url>
-  <url><loc>https://lastro.app/legal</loc><priority>0.3</priority></url>
+  <url><loc>https://d3f2v11kh1v87k.cloudfront.net/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://d3f2v11kh1v87k.cloudfront.net/entrar</loc><priority>0.5</priority></url>
+  <url><loc>https://d3f2v11kh1v87k.cloudfront.net/cadastro</loc><priority>0.7</priority></url>
+  <url><loc>https://d3f2v11kh1v87k.cloudfront.net/changelog</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://d3f2v11kh1v87k.cloudfront.net/status</loc><priority>0.3</priority></url>
+  <url><loc>https://d3f2v11kh1v87k.cloudfront.net/legal</loc><priority>0.3</priority></url>
 </urlset>

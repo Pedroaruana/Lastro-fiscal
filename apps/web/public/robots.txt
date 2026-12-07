@@ -3,4 +3,4 @@ Allow: /
 Disallow: /app
 Disallow: /onboarding
 
-Sitemap: https://lastro.app/sitemap.xml
+Sitemap: https://d3f2v11kh1v87k.cloudfront.net/sitemap.xml

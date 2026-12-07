@@ -18,3 +18,5 @@ test-results
 *.tfvars
 !*.tfvars.example
 crash.log
+.wrangler/
+.dev.vars

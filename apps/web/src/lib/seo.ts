@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-export const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) ?? 'https://lastro.app'
+export const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) ?? 'https://d3f2v11kh1v87k.cloudfront.net'
 const SITE_NAME = 'Lastro'
 
 type SeoProps = { title: string; description: string; path: string; noindex?: boolean }
