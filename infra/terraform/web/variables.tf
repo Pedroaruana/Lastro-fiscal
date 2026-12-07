@@ -16,10 +16,10 @@ variable "region" {
   default     = "sa-east-1"
 }
 
-variable "github_repository" {
-  description = "Repositório autorizado a publicar, no formato dono/nome."
+variable "github_subject_prefix" {
+  description = "Início do claim sub do token OIDC. Veja com: gh api repos/DONO/REPO/actions/oidc/customization/sub"
   type        = string
-  default     = "Pedroaruana/Lastro-fiscal"
+  default     = "repo:Pedroaruana@283750479/Lastro-fiscal@1479906387"
 }
 
 variable "deploy_branch" {
