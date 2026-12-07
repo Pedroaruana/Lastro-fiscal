@@ -108,3 +108,24 @@ for (const path of ['/app/empresas', '/app/empresas/c1', '/app/conta', '/app/doc
     expect(a11y.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(' | ')}`)).toEqual([])
   })
 }
+
+test.describe('chat do agente', () => {
+  test('usa a ferramenta escolhida pelo modelo, com os números do painel', async ({ page }) => {
+    await page.route('**/api/route', route =>
+      route.fulfill({ json: { call: { tool: 'list_by_status', status: 'divergente' }, model: 'modelo-e2e' } })
+    )
+    await page.goto('/app/agente')
+    await page.getByPlaceholder(/Pergunte sobre/).fill('onde o banco não bateu?')
+    await page.getByRole('button', { name: 'Enviar' }).click()
+    await expect(page.getByText('ferramenta escolhida por: modelo-e2e')).toBeVisible()
+    await expect(page.getByText(/documentos divergentes, com diferença total/)).toBeVisible()
+  })
+
+  test('continua respondendo quando o modelo está fora do ar', async ({ page }) => {
+    await page.route('**/api/route', route => route.fulfill({ status: 503, json: { error: 'modelo indisponível' } }))
+    await page.goto('/app/agente')
+    await page.getByRole('button', { name: 'Quais notas estão divergentes?' }).click()
+    await expect(page.getByText('ferramenta escolhida por: roteador local')).toBeVisible()
+    await expect(page.getByText(/documentos divergentes, com diferença total/)).toBeVisible()
+  })
+})

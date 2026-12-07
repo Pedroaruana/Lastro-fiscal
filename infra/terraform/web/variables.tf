@@ -51,3 +51,9 @@ variable "price_class" {
   type        = string
   default     = "PriceClass_All"
 }
+
+variable "agent_origin_host" {
+  description = "Host do Worker do agente de IA, sem https. Vazio desliga a rota /api."
+  type        = string
+  default     = "lastro-agent.aruanapedro.workers.dev"
+}

@@ -15,6 +15,7 @@ const CHANGES = [
       'Painel, inbox, conciliação, agente, auditoria e configurações (dados de demonstração)',
       'Empresas clientes, detalhe do documento com exportação de XML e conta com 2FA TOTP real (RFC 6238)',
       'Benchmark ao vivo do motor em Web Worker, com precisão e recall de 99,57% no lote sintético',
+      'Agente de IA com Workers AI: 94,6% de acerto na escolha da ferramenta, contra 59,5% do roteador por palavras-chave',
       'Termos, privacidade, cookies e LGPD com consentimento granular'
     ]
   }
