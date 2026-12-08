@@ -56,6 +56,16 @@ data "aws_iam_policy_document" "deploy" {
     resources = ["${aws_s3_bucket.web.arn}/*"]
   }
 
+  dynamic "statement" {
+    for_each = local.api_enabled ? [1] : []
+
+    content {
+      sid       = "PublishApi"
+      actions   = ["lambda:UpdateFunctionCode", "lambda:GetFunction"]
+      resources = [aws_lambda_function.api[0].arn]
+    }
+  }
+
   statement {
     sid       = "Invalidate"
     actions   = ["cloudfront:CreateInvalidation"]

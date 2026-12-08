@@ -20,3 +20,4 @@ test-results
 crash.log
 .wrangler/
 .dev.vars
+.build/

@@ -1,10 +1,18 @@
 terraform {
   required_version = ">= 1.9"
 
+  # O estado guarda segredos. Informe o caminho no init: -backend-config="path=..."
+  backend "local" {}
+
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = ">= 5.81, < 7.0"
+      version = ">= 6.28, < 7.0"
+    }
+
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.4"
     }
   }
 }

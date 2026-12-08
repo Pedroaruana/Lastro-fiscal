@@ -22,31 +22,106 @@ const readNfe = (body: unknown) => {
 }
 
 export const routes = async (app: FastifyInstance, { pool }: { pool: pg.Pool }) => {
-  app.get('/companies', async request =>
-    asOffice(pool, request.officeId, async db => (await db.query('select id, name, cnpj, created_at from companies order by name')).rows)
+  const companyColumns = 'id, name, cnpj, bank, regime, contact, contact_email, created_at'
+  const companyBody = {
+    type: 'object',
+    required: ['name', 'cnpj'],
+    additionalProperties: false,
+    properties: {
+      name: { type: 'string', minLength: 2, maxLength: 120 },
+      cnpj: { type: 'string', maxLength: 18 },
+      bank: { type: 'string', maxLength: 60 },
+      regime: { type: 'string', maxLength: 40 },
+      contact: { type: 'string', maxLength: 120 },
+      contact_email: { type: 'string', maxLength: 200 }
+    }
+  } as const
+  type CompanyBody = { name: string; cnpj: string; bank?: string; regime?: string; contact?: string; contact_email?: string }
+  const companyValues = (b: CompanyBody, cnpj: string) => [
+    b.name.trim(),
+    cnpj,
+    b.bank ?? 'Não informado',
+    b.regime ?? 'Simples Nacional',
+    b.contact ?? '',
+    b.contact_email ?? ''
+  ]
+
+  app.get('/me', async request =>
+    asOffice(pool, request.officeId, async db => {
+      const office = (await db.query<{ name: string }>('select name from offices where id = $1', [request.officeId])).rows[0]
+      const user = request.userId
+        ? (await db.query('select name, email, totp_enabled from users where id = $1', [request.userId])).rows[0]
+        : null
+      return { office: office?.name ?? '', user }
+    })
   )
 
-  app.post<{ Body: { name: string; cnpj: string } }>(
-    '/companies',
+  app.get('/companies', async request =>
+    asOffice(pool, request.officeId, async db => (await db.query(`select ${companyColumns} from companies order by name`)).rows)
+  )
+
+  app.put<{ Params: { id: string }; Body: CompanyBody }>('/companies/:id', { schema: { params, body: companyBody } }, async (request, reply) => {
+    const cnpj = onlyDigits(request.body.cnpj)
+    if (!isValidCnpj(cnpj)) return reply.code(422).send({ error: 'CNPJ inválido' })
+    const company = await asOffice(pool, request.officeId, async db => {
+      const { rows } = await db.query(
+        `update companies set name = $2, cnpj = $3, bank = $4, regime = $5, contact = $6, contact_email = $7
+         where id = $1 returning ${companyColumns}`,
+        [request.params.id, ...companyValues(request.body, cnpj)]
+      )
+      if (rows[0]) await audit(db, request.officeId, 'usuário', 'editou empresa', rows[0].name)
+      return rows[0]
+    })
+    return company ?? reply.code(404).send(notFound)
+  })
+
+  app.get('/transactions', async request =>
+    asOffice(pool, request.officeId, async db =>
+      (await db.query('select id, company_id, posted_at, amount, memo from bank_transactions order by posted_at desc limit 2000')).rows
+    )
+  )
+
+  app.post<{ Params: { id: string }; Body: { status: 'aprovado' | 'rejeitado'; note?: string } }>(
+    '/documents/:id/decision',
     {
       schema: {
+        params,
         body: {
           type: 'object',
-          required: ['name', 'cnpj'],
+          required: ['status'],
           additionalProperties: false,
-          properties: { name: { type: 'string', minLength: 2, maxLength: 120 }, cnpj: { type: 'string', maxLength: 18 } }
+          properties: { status: { type: 'string', enum: ['aprovado', 'rejeitado'] }, note: { type: 'string', maxLength: 500 } }
         }
       }
     },
     async (request, reply) => {
+      const doc = await asOffice(pool, request.officeId, async db => {
+        const { rows } = await db.query('update documents set status = $2 where id = $1 returning id, number, kind, status', [
+          request.params.id,
+          request.body.status
+        ])
+        if (rows[0]) {
+          const verb = request.body.status === 'aprovado' ? 'aprovou conciliação' : 'rejeitou conciliação'
+          await audit(db, request.officeId, 'usuário', verb, `${rows[0].kind} ${rows[0].number}`, request.body.note)
+        }
+        return rows[0]
+      })
+      return doc ?? reply.code(404).send({ error: 'documento não encontrado' })
+    }
+  )
+
+  app.post<{ Body: CompanyBody }>(
+    '/companies',
+    { schema: { body: companyBody } },
+    async (request, reply) => {
       const cnpj = onlyDigits(request.body.cnpj)
       if (!isValidCnpj(cnpj)) return reply.code(422).send({ error: 'CNPJ inválido' })
       const company = await asOffice(pool, request.officeId, async db => {
-        const { rows } = await db.query('insert into companies (office_id, name, cnpj) values ($1, $2, $3) returning id, name, cnpj', [
-          request.officeId,
-          request.body.name.trim(),
-          cnpj
-        ])
+        const { rows } = await db.query(
+          `insert into companies (office_id, name, cnpj, bank, regime, contact, contact_email)
+           values ($1, $2, $3, $4, $5, $6, $7) returning ${companyColumns}`,
+          [request.officeId, ...companyValues(request.body, cnpj)]
+        )
         await audit(db, request.officeId, 'api', 'cadastrou empresa', request.body.name.trim())
         return rows[0]
       })
@@ -113,13 +188,16 @@ export const routes = async (app: FastifyInstance, { pool }: { pool: pg.Pool }) 
         await db.query<FiscalDoc>(
           `select id, number, issued_at as "issuedAt", issuer_cnpj as "issuerCnpj", issuer_name as "issuerName",
                   recipient_cnpj as "recipientCnpj", recipient_name as "recipientName", amount
-           from documents where company_id = $1 order by issued_at, number`,
+           from documents where company_id = $1 and status not in ('aprovado', 'rejeitado') order by issued_at, number`,
           [company.id]
         )
       ).rows
       const txs = (
         await db.query<BankTx>(
-          'select id, posted_at as "postedAt", amount, memo from bank_transactions where company_id = $1 order by posted_at, id',
+          `select id, posted_at as "postedAt", amount, memo from bank_transactions
+           where company_id = $1
+             and id not in (select tx_id from documents where tx_id is not null and status in ('aprovado', 'rejeitado'))
+           order by posted_at, id`,
           [company.id]
         )
       ).rows
@@ -155,7 +233,7 @@ export const routes = async (app: FastifyInstance, { pool }: { pool: pg.Pool }) 
           type: 'object',
           additionalProperties: false,
           properties: {
-            status: { type: 'string', enum: ['recebido', 'conciliado', 'divergente', 'pendente'] },
+            status: { type: 'string', enum: ['recebido', 'conciliado', 'divergente', 'pendente', 'aprovado', 'rejeitado'] },
             company_id: uuid,
             limit: { type: 'integer', minimum: 1, maximum: 200, default: 50 }
           }
@@ -166,7 +244,8 @@ export const routes = async (app: FastifyInstance, { pool }: { pool: pg.Pool }) 
       asOffice(pool, request.officeId, async db => {
         const { status = null, company_id = null, limit } = request.query
         const { rows } = await db.query(
-          `select id, company_id, number, issued_at, issuer_name, recipient_name, amount, status, diff, score, reason
+          `select id, company_id, number, kind, source, issued_at, issuer_cnpj, issuer_name, recipient_name, amount, status, tx_id,
+                  diff, score, reason, created_at
            from documents
            where ($1::text is null or status = $1) and ($2::uuid is null or company_id = $2)
            order by created_at desc limit $3`,
@@ -177,6 +256,6 @@ export const routes = async (app: FastifyInstance, { pool }: { pool: pg.Pool }) 
   )
 
   app.get('/audit', async request =>
-    asOffice(pool, request.officeId, async db => (await db.query('select actor, action, target, detail, at from audit_events order by id desc limit 100')).rows)
+    asOffice(pool, request.officeId, async db => (await db.query('select id, actor, action, target, detail, at from audit_events order by id desc limit 200')).rows)
   )
 }

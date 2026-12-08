@@ -9,9 +9,13 @@
     "migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
     "seed": "node --env-file-if-exists=.env scripts/seed.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "seed:demo": "node --env-file-if-exists=.env scripts/seed-demo.ts",
+    "build:lambda": "node scripts/build-lambda.mjs"
   },
   "dependencies": {
+    "@fastify/aws-lambda": "^6.4.2",
+    "@fastify/cookie": "^11.1.5",
     "@fastify/helmet": "^13.2.1",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/swagger": "^9.9.6",
@@ -24,6 +28,7 @@
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }

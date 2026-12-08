@@ -153,6 +153,21 @@ resource "aws_cloudfront_response_headers_policy" "security" {
   }
 }
 
+# Rotas do React Router: caminho sem extensão vira /index.html. Fica só no comportamento do site,
+# para um 404 da API continuar sendo um 404.
+resource "aws_cloudfront_function" "spa" {
+  name    = "${local.name}-spa"
+  runtime = "cloudfront-js-2.0"
+  code    = <<-JS
+    function handler(event) {
+      var request = event.request;
+      var last = request.uri.split('/').pop();
+      if (last.indexOf('.') === -1) request.uri = '/index.html';
+      return request;
+    }
+  JS
+}
+
 resource "aws_cloudfront_distribution" "web" {
   enabled             = true
   is_ipv6_enabled     = true
@@ -201,6 +216,44 @@ resource "aws_cloudfront_distribution" "web" {
     }
   }
 
+  # API: sem cache, com o segredo que prova que a requisição passou por aqui.
+  dynamic "origin" {
+    for_each = local.api_enabled ? [1] : []
+
+    content {
+      domain_name = trimsuffix(trimprefix(aws_lambda_function_url.api[0].function_url, "https://"), "/")
+      origin_id   = "api"
+
+      custom_header {
+        name  = "x-origin-secret"
+        value = var.origin_secret
+      }
+
+      custom_origin_config {
+        http_port              = 80
+        https_port             = 443
+        origin_protocol_policy = "https-only"
+        origin_ssl_protocols   = ["TLSv1.2"]
+      }
+    }
+  }
+
+  dynamic "ordered_cache_behavior" {
+    for_each = local.api_enabled ? [1] : []
+
+    content {
+      path_pattern               = "/v1/*"
+      target_origin_id           = "api"
+      viewer_protocol_policy     = "https-only"
+      allowed_methods            = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+      cached_methods             = ["GET", "HEAD"]
+      compress                   = true
+      cache_policy_id            = data.aws_cloudfront_cache_policy.caching_disabled.id
+      origin_request_policy_id   = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+      response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
+    }
+  }
+
   # index.html e demais arquivos da raiz: sempre revalidados.
   default_cache_behavior {
     target_origin_id           = "s3-web"
@@ -210,6 +263,11 @@ resource "aws_cloudfront_distribution" "web" {
     compress                   = true
     cache_policy_id            = data.aws_cloudfront_cache_policy.caching_disabled.id
     response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.spa.arn
+    }
   }
 
   # Arquivos com hash no nome (JS, CSS): cache longo.
@@ -222,21 +280,6 @@ resource "aws_cloudfront_distribution" "web" {
     compress                   = true
     cache_policy_id            = data.aws_cloudfront_cache_policy.caching_optimized.id
     response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
-  }
-
-  # Rotas do React Router: o S3 devolve 403 para chaves inexistentes.
-  custom_error_response {
-    error_code            = 403
-    response_code         = 200
-    response_page_path    = "/index.html"
-    error_caching_min_ttl = 0
-  }
-
-  custom_error_response {
-    error_code            = 404
-    response_code         = 200
-    response_page_path    = "/index.html"
-    error_caching_min_ttl = 0
   }
 
   restrictions {

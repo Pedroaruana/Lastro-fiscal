@@ -13,6 +13,7 @@ import { ForestScene } from '../../components/ForestScene'
 import { Logo } from '../../components/Logo'
 import { brl } from '../../lib/format'
 import { passwordStrength, StrengthMeter } from '../../lib/password'
+import { api, ApiError, message, unavailable } from '../../lib/api'
 import { useSeo } from '../../lib/seo'
 
 type Errors = Record<string, string>
@@ -112,49 +113,37 @@ const Field = ({ label, error, ...props }: { label: string; error?: string } & I
   </label>
 )
 
-const GoogleIcon = () => (
-  <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
-    <path
-      fill="#EA4335"
-      d="M12 10.2v3.9h5.4c-.2 1.3-1.6 3.8-5.4 3.8-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12Z"
-    />
-  </svg>
-)
-const MicrosoftIcon = () => (
-  <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
-    <path fill="#F25022" d="M3 3h8.5v8.5H3z" />
-    <path fill="#7FBA00" d="M12.5 3H21v8.5h-8.5z" />
-    <path fill="#00A4EF" d="M3 12.5h8.5V21H3z" />
-    <path fill="#FFB900" d="M12.5 12.5H21V21h-8.5z" />
-  </svg>
-)
-
-const Sso = ({ onPick }: { onPick: () => void }) => (
-  <>
-    <div className="grid grid-cols-2 gap-2">
-      <button type="button" className="btn w-full" onClick={onPick}>
-        <GoogleIcon /> Google
+const DemoEntry = () => {
+  const nav = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const enter = async () => {
+    setBusy(true)
+    // Se a API estiver fora, o app abre com os dados locais de demonstração.
+    await api('/auth/demo', { method: 'POST', body: {} }).catch(() => {})
+    nav('/app')
+  }
+  return (
+    <>
+      <button type="button" className="btn w-full" disabled={busy} onClick={() => void enter()}>
+        {busy ? 'Abrindo…' : 'Entrar com a conta de demonstração'}
       </button>
-      <button type="button" className="btn w-full" onClick={onPick}>
-        <MicrosoftIcon /> Microsoft
-      </button>
-    </div>
-    <div className="my-6 flex items-center gap-3 font-mono text-[11px] text-muted">
-      <span className="h-px flex-1 bg-line" />
-      ou com e-mail
-      <span className="h-px flex-1 bg-line" />
-    </div>
-  </>
-)
+      <div className="my-6 flex items-center gap-3 font-mono text-[11px] text-muted">
+        <span className="h-px flex-1 bg-line" />
+        ou com sua conta
+        <span className="h-px flex-1 bg-line" />
+      </div>
+    </>
+  )
+}
 
-const DemoNote = () => (
-  <p className="mt-6 font-mono text-[11px] leading-relaxed text-muted">
-    Modo demonstração: a autenticação real (Cognito com TOTP) entra junto com a API. Qualquer e-mail válido e qualquer código de 6 dígitos
-    funcionam.
-  </p>
-)
+const FormError = ({ text }: { text: string }) =>
+  text ? (
+    <p className="rounded-xl border border-rust/40 px-4 py-3 text-sm text-rust" role="alert">
+      {text}
+    </p>
+  ) : null
 
-const Otp = ({ onDone }: { onDone: () => void }) => {
+const Otp = ({ onDone }: { onDone: (code: string) => Promise<string> }) => {
   const [digits, setDigits] = useState<string[]>(Array(6).fill(''))
   const [error, setError] = useState('')
   const refs = useRef<(HTMLInputElement | null)[]>([])
@@ -183,7 +172,7 @@ const Otp = ({ onDone }: { onDone: () => void }) => {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (digits.join('').length !== 6) return setError('Digite os 6 dígitos do aplicativo autenticador')
-    onDone()
+    void onDone(digits.join('')).then(setError)
   }
 
   return (
@@ -223,13 +212,22 @@ export const Login = () => {
   const [step, setStep] = useState<'credentials' | 'otp'>('credentials')
   const [resetSent, setResetSent] = useState(false)
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     const err: Errors = {}
     if (!EMAIL.test(form.email)) err.email = 'Digite um e-mail válido'
     if (form.password.length < 8) err.password = 'A senha tem pelo menos 8 caracteres'
     setErrors(err)
-    if (!Object.keys(err).length) setStep('otp')
+    if (Object.keys(err).length) return
+    try {
+      const { mfaRequired } = await api<{ mfaRequired: boolean }>('/auth/login', { method: 'POST', body: form })
+      if (mfaRequired) setStep('otp')
+      else nav('/app')
+    } catch (error) {
+      // API fora do ar: abre o painel com os dados locais, sinalizado como demonstração.
+      if (unavailable(error)) return nav('/app')
+      setErrors({ form: message(error) })
+    }
   }
 
   const forgot = () => {
@@ -256,8 +254,17 @@ export const Login = () => {
           </button>
         }
       >
-        <Otp onDone={() => nav('/app')} />
-        <DemoNote />
+        <Otp
+          onDone={async code => {
+            try {
+              await api('/auth/2fa/verify', { method: 'POST', body: { code } })
+              nav('/app')
+              return ''
+            } catch (error) {
+              return message(error)
+            }
+          }}
+        />
       </Shell>
     )
   }
@@ -279,8 +286,8 @@ export const Login = () => {
         </>
       }
     >
-      <Sso onPick={() => nav('/app')} />
-      <form onSubmit={submit} noValidate className="space-y-5">
+      <DemoEntry />
+      <form onSubmit={e => void submit(e)} noValidate className="space-y-5">
         <Field
           label="E-mail"
           type="email"
@@ -308,9 +315,9 @@ export const Login = () => {
             Se existir uma conta com esse e-mail, enviamos um link para redefinir a senha.
           </p>
         )}
+        <FormError text={errors.form ?? ''} />
         <button className="btn btn-primary w-full py-3">Continuar</button>
       </form>
-      <DemoNote />
     </Shell>
   )
 }
@@ -322,7 +329,7 @@ export const Signup = () => {
   const [errors, setErrors] = useState<Errors>({})
   const s = passwordStrength(form.password)
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     const err: Errors = {}
     if (form.name.trim().length < 2) err.name = 'Digite seu nome'
@@ -331,7 +338,15 @@ export const Signup = () => {
     else if (s < 2) err.password = 'Senha fraca. Misture maiúsculas, números e símbolos.'
     if (!form.terms) err.terms = 'Aceite os termos para continuar'
     setErrors(err)
-    if (!Object.keys(err).length) nav('/onboarding')
+    if (Object.keys(err).length) return
+    try {
+      const { name, email, password } = form
+      await api('/auth/signup', { method: 'POST', body: { office: `Escritório de ${name.trim()}`, name, email, password } })
+      nav('/onboarding')
+    } catch (error) {
+      if (unavailable(error)) return nav('/onboarding')
+      setErrors({ form: error instanceof ApiError && error.status === 409 ? 'já existe uma conta com esse e-mail' : message(error) })
+    }
   }
 
   return (
@@ -351,8 +366,7 @@ export const Signup = () => {
         </>
       }
     >
-      <Sso onPick={() => nav('/onboarding')} />
-      <form onSubmit={submit} noValidate className="space-y-5">
+      <form onSubmit={e => void submit(e)} noValidate className="space-y-5">
         <Field
           label="Seu nome"
           autoComplete="name"
@@ -404,9 +418,9 @@ export const Signup = () => {
             {errors.terms}
           </span>
         )}
+        <FormError text={errors.form ?? ''} />
         <button className="btn btn-primary w-full py-3">Criar conta</button>
       </form>
-      <DemoNote />
     </Shell>
   )
 }

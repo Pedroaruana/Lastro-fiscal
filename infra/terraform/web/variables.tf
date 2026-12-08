@@ -57,3 +57,17 @@ variable "agent_origin_host" {
   type        = string
   default     = "lastro-agent.aruanapedro.workers.dev"
 }
+
+variable "database_url" {
+  description = "Conexão da API com o PostgreSQL, usando o papel lastro_app. Vazio não cria a API."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "origin_secret" {
+  description = "Segredo que o CloudFront envia para a API."
+  type        = string
+  default     = ""
+  sensitive   = true
+}

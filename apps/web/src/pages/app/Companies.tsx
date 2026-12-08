@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { inboxAddress, REGIMES, type Company, type Regime } from '../../data/mock'
 import { isValidCnpj, maskCnpj, onlyDigits } from '@lastro/engine'
+import { message } from '../../lib/api'
 import { brl, dateBR } from '../../lib/format'
 import { PageTitle } from './AppLayout'
 import { needsReview, STATUS_META, useStore, type CompanyInput } from './store'
@@ -19,7 +20,7 @@ const CompanyForm = ({ initial, id, onDone }: { initial: CompanyInput; id?: stri
   const [errors, setErrors] = useState<Errors>({})
   const set = <K extends keyof CompanyInput>(k: K, v: CompanyInput[K]) => setForm(f => ({ ...f, [k]: v }))
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     const err: Errors = {}
     const cnpj = onlyDigits(form.cnpj)
@@ -30,7 +31,11 @@ const CompanyForm = ({ initial, id, onDone }: { initial: CompanyInput; id?: stri
     if (!EMAIL.test(form.contactEmail)) err.contactEmail = 'Digite um e-mail válido'
     setErrors(err)
     if (Object.keys(err).length) return
-    onDone(saveCompany({ ...form, name: form.name.trim(), cnpj }, id))
+    try {
+      onDone(await saveCompany({ ...form, name: form.name.trim(), cnpj }, id))
+    } catch (error) {
+      setErrors({ name: message(error) })
+    }
   }
 
   const field = (k: 'name' | 'contact' | 'contactEmail', label: string, extra: Record<string, string> = {}) => (
@@ -47,7 +52,7 @@ const CompanyForm = ({ initial, id, onDone }: { initial: CompanyInput; id?: stri
 
   return (
     <form
-      onSubmit={submit}
+      onSubmit={e => void submit(e)}
       noValidate
       className="rounded-2xl border border-line-strong bg-panel/70 p-6"
       aria-label={id ? 'Editar empresa' : 'Nova empresa'}

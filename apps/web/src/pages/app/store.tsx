@@ -12,6 +12,8 @@ import {
   type Company,
   type DocStatus
 } from '../../data/mock'
+import { api, message } from '../../lib/api'
+import { loadWorkspace, saveRemoteCompany, type Me } from './remote'
 import { maskCnpj } from '@lastro/engine'
 
 export const ME: Actor = { type: 'humano', name: 'Marina Costa' }
@@ -19,9 +21,12 @@ export const ME: Actor = { type: 'humano', name: 'Marina Costa' }
 export type CompanyInput = Omit<Company, 'id' | 'since'>
 
 type Store = {
+  /** Preenchido quando há sessão na API; nulo no modo demonstração local. */
+  me: Me | null
+  error: string
   companies: Company[]
   companyName: (id: string) => string
-  saveCompany: (input: CompanyInput, id?: string) => Company
+  saveCompany: (input: CompanyInput, id?: string) => Promise<Company>
   docs: AppDoc[]
   txs: AppTx[]
   audit: AuditEvent[]
@@ -36,9 +41,32 @@ const Ctx = createContext<Store | null>(null)
 export const AppStoreProvider = ({ children }: { children: ReactNode }) => {
   const [companies, setCompanies] = useState(COMPANIES)
   const [docs, setDocs] = useState(INITIAL_DOCS)
+  const [txs, setTxs] = useState(INITIAL_TXS)
+  const [me, setMe] = useState<Me | null>(null)
+  const [error, setError] = useState('')
   const [audit, setAudit] = useState(INITIAL_AUDIT)
   const [live, setLive] = useState(true)
   const seq = useRef(0)
+
+  useEffect(() => {
+    let active = true
+    loadWorkspace()
+      .then(w => {
+        if (!active) return
+        setMe(w.me)
+        setCompanies(w.companies)
+        setDocs(w.docs)
+        setTxs(w.txs)
+        setAudit(w.audit)
+        setLive(false)
+      })
+      .catch(() => {
+        // sem sessão ou sem API: continua com os dados de demonstração
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const log = useCallback((action: string, target: string, detail?: string, actor: Actor = ME) => {
     setAudit(a => [{ id: crypto.randomUUID(), at: new Date().toISOString(), actor, action, target, detail }, ...a])
@@ -49,24 +77,31 @@ export const AppStoreProvider = ({ children }: { children: ReactNode }) => {
       const d = docs.find(x => x.id === docId)
       if (!d) return
       setDocs(ds => ds.map(x => (x.id === docId ? { ...x, status } : x)))
+      if (me)
+        api(`/documents/${docId}/decision`, { method: 'POST', body: { status, note } }).catch(e => {
+          setError(message(e))
+          setDocs(ds => ds.map(x => (x.id === docId ? d : x)))
+        })
       log(status === 'aprovado' ? 'aprovou conciliação' : 'rejeitou conciliação', `${d.kind} ${d.number}`, note)
     },
-    [docs, log]
+    [docs, log, me]
   )
 
   const companyName = useCallback((id: string) => companies.find(c => c.id === id)?.name ?? id, [companies])
 
   const saveCompany: Store['saveCompany'] = useCallback(
-    (input, id) => {
+    async (input, id) => {
       const existing = id ? companies.find(c => c.id === id) : undefined
-      const company: Company = existing
-        ? { ...existing, ...input }
-        : { ...input, id: `c-${crypto.randomUUID().slice(0, 8)}`, since: new Date().toISOString().slice(0, 10) }
+      const company: Company = me
+        ? await saveRemoteCompany(input, id)
+        : existing
+          ? { ...existing, ...input }
+          : { ...input, id: `c-${crypto.randomUUID().slice(0, 8)}`, since: new Date().toISOString().slice(0, 10) }
       setCompanies(cs => (existing ? cs.map(c => (c.id === company.id ? company : c)) : [...cs, company]))
       log(existing ? 'editou empresa' : 'cadastrou empresa', company.name, `CNPJ ${maskCnpj(company.cnpj)}`)
       return company
     },
-    [companies, log]
+    [companies, log, me]
   )
 
   useEffect(() => {
@@ -97,8 +132,8 @@ export const AppStoreProvider = ({ children }: { children: ReactNode }) => {
   }, [live, log])
 
   const value = useMemo(
-    () => ({ companies, companyName, saveCompany, docs, txs: INITIAL_TXS, audit, live, setLive, decide, log }),
-    [companies, companyName, saveCompany, docs, audit, live, decide, log]
+    () => ({ me, error, companies, companyName, saveCompany, docs, txs, audit, live, setLive, decide, log }),
+    [me, error, companies, companyName, saveCompany, docs, txs, audit, live, decide, log]
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

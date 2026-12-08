@@ -1,7 +1,8 @@
 import QRCode from 'qrcode'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { passwordStrength, StrengthMeter } from '../../lib/password'
-import { generateSecret, otpauthUri, recoveryCodes, verifyTotp } from '../../lib/totp'
+import { generateSecret, otpauthUri, recoveryCodes, verifyTotp } from '@lastro/engine'
+import { api, message } from '../../lib/api'
 import { PageTitle } from './AppLayout'
 import { ME, useStore } from './store'
 
@@ -50,12 +51,12 @@ const Status = ({ children }: { children: ReactNode }) => (
 )
 
 const PasswordForm = ({ onChanged }: { onChanged: () => void }) => {
-  const { log } = useStore()
+  const { log, me } = useStore()
   const [f, setF] = useState({ current: '', next: '', confirm: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [done, setDone] = useState(false)
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     const err: Record<string, string> = {}
     if (f.current.length < 8) err.current = 'Digite sua senha atual'
@@ -65,6 +66,13 @@ const PasswordForm = ({ onChanged }: { onChanged: () => void }) => {
     if (f.confirm !== f.next) err.confirm = 'As senhas não conferem'
     setErrors(err)
     if (Object.keys(err).length) return
+    if (me)
+      try {
+        await api('/auth/password', { method: 'POST', body: { current: f.current, next: f.next } })
+      } catch (error) {
+        setErrors({ current: message(error) })
+        return
+      }
     log('alterou a senha', 'conta', 'outras sessões encerradas')
     onChanged()
     setF({ current: '', next: '', confirm: '' })
@@ -94,7 +102,7 @@ const PasswordForm = ({ onChanged }: { onChanged: () => void }) => {
   )
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-5">
+    <form onSubmit={e => void submit(e)} noValidate className="space-y-5">
       {input('current', 'Senha atual', 'current-password')}
       {input('next', 'Nova senha', 'new-password')}
       {input('confirm', 'Confirmar nova senha', 'new-password')}
@@ -110,7 +118,7 @@ type TwoFactor =
   | { state: 'on'; since: string; secret: string; codes: string[]; showCodes: boolean }
 
 const TwoFactorBlock = () => {
-  const { log } = useStore()
+  const { log, me } = useStore()
   const [tf, setTf] = useState<TwoFactor>({ state: 'off' })
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
@@ -118,8 +126,19 @@ const TwoFactorBlock = () => {
   const [busy, setBusy] = useState(false)
 
   const start = async () => {
-    const secret = generateSecret()
-    const qr = await QRCode.toDataURL(otpauthUri(secret, EMAIL), { margin: 1, width: 200, color: { dark: '#040a07', light: '#eef2e6' } })
+    let secret: string
+    let uri: string
+    try {
+      if (me) ({ secret, uri } = await api<{ secret: string; uri: string }>('/auth/2fa/setup', { method: 'POST', body: {} }))
+      else {
+        secret = generateSecret()
+        uri = otpauthUri(secret, EMAIL)
+      }
+    } catch (error) {
+      setError(message(error))
+      return
+    }
+    const qr = await QRCode.toDataURL(uri, { margin: 1, width: 200, color: { dark: '#040a07', light: '#eef2e6' } })
     setTf({ state: 'setup', secret, qr })
     setCode('')
     setError('')
@@ -130,10 +149,15 @@ const TwoFactorBlock = () => {
     if (tf.state !== 'setup') return
     if (!/^\d{6}$/.test(code)) return setError('Digite os 6 dígitos do aplicativo')
     setBusy(true)
-    const ok = await verifyTotp(tf.secret, code)
+    let codes: string[] | null = null
+    if (me)
+      codes = await api<{ recoveryCodes: string[] }>('/auth/2fa/enable', { method: 'POST', body: { code } })
+        .then(r => r.recoveryCodes)
+        .catch(() => null)
+    else if (await verifyTotp(tf.secret, code)) codes = recoveryCodes()
     setBusy(false)
-    if (!ok) return setError('Código incorreto. Confira se o horário do celular está automático.')
-    setTf({ state: 'on', since: new Date().toLocaleDateString('pt-BR'), secret: tf.secret, codes: recoveryCodes(), showCodes: true })
+    if (!codes) return setError('Código incorreto. Confira se o horário do celular está automático.')
+    setTf({ state: 'on', since: new Date().toLocaleDateString('pt-BR'), secret: tf.secret, codes, showCodes: true })
     setCode('')
     log('ativou verificação em duas etapas', 'conta', 'TOTP')
   }
@@ -148,7 +172,11 @@ const TwoFactorBlock = () => {
     e.preventDefault()
     if (tf.state !== 'on') return
     const c = code.trim().toLowerCase()
-    const valid = tf.codes.includes(c) || (await verifyTotp(tf.secret, c))
+    const valid = me
+      ? await api('/auth/2fa/disable', { method: 'POST', body: { code: c } })
+          .then(() => true)
+          .catch(() => false)
+      : tf.codes.includes(c) || (await verifyTotp(tf.secret, c))
     if (!valid) return setError('Código inválido. Use o código atual do aplicativo ou um código de recuperação.')
     setTf({ state: 'off' })
     setDisabling(false)
@@ -176,6 +204,11 @@ const TwoFactorBlock = () => {
         <p className="mt-3 text-sm text-muted">
           Com ela, além da senha, o login pede um código de 6 dígitos do Google Authenticator, 1Password ou similar.
         </p>
+        {error && (
+          <p className="mt-3 text-sm text-rust" role="alert">
+            {error}
+          </p>
+        )}
         <button className="btn btn-primary mt-5" onClick={() => void start()}>
           Ativar verificação em duas etapas
         </button>

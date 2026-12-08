@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'apps/web/**'
+      - 'apps/api/**'
       - 'packages/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/deploy.yml'
@@ -55,6 +56,14 @@ jobs:
         run: |
           aws s3 sync apps/web/dist "s3://${{ vars.S3_BUCKET }}" \
             --exclude "assets/*" --cache-control "no-cache" --delete
+
+      - name: Publicar a API
+        if: ${{ vars.API_FUNCTION_NAME != '' }}
+        run: |
+          pnpm --filter @lastro/api build:lambda
+          cd apps/api/dist/lambda && zip -q ../api.zip index.js && cd -
+          aws lambda update-function-code --function-name "${{ vars.API_FUNCTION_NAME }}" \
+            --zip-file fileb://apps/api/dist/api.zip --query LastUpdateStatus --output text
 
       - name: Invalidar o CloudFront
         run: |

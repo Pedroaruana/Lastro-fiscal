@@ -24,6 +24,9 @@ export const migrate = async (url: string) => {
         throw error
       }
     }
+    // A senha do papel da aplicação nunca fica no repositório. O padrão serve só para o ambiente local.
+    const password = process.env.APP_DB_PASSWORD ?? 'lastro_app'
+    await client.query(`alter role lastro_app login password ${client.escapeLiteral(password)}`)
   } finally {
     await client.end()
   }
