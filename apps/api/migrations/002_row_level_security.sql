@@ -2,7 +2,8 @@
 do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'lastro_app') then
-    create role lastro_app login password 'lastro_app' nosuperuser nobypassrls;
+    -- Sem login aqui: a senha vem do ambiente e é definida pelo script de migração.
+    create role lastro_app nologin;
   end if;
 end $$;
 

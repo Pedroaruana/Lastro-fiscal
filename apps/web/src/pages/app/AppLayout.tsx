@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { CommandPalette, PaletteHint } from '../../components/CommandPalette'
 import { Logo } from '../../components/Logo'
 import { AppStoreProvider, needsReview, useStore } from './store'
+import { api } from '../../lib/api'
 import { Seo } from '../../lib/seo'
 
 const NAV = [
@@ -58,23 +59,46 @@ const Sidebar = () => {
   )
 }
 
-const Shell = () => (
-  <div className="min-h-screen bg-bg md:flex">
-    <Sidebar />
-    <div className="min-w-0 flex-1">
-      <header className="flex items-center justify-between gap-4 border-b border-line px-5 py-4 md:px-10">
-        <p className="font-mono text-xs text-muted">Silva Contabilidade / novembro 2026</p>
-        <div className="flex items-center gap-3">
-          <PaletteHint />
-          <span className="chip chip-warn">modo demonstração</span>
+const Shell = () => {
+  const { me, error } = useStore()
+  const nav = useNavigate()
+  const logout = () =>
+    api('/auth/logout', { method: 'POST' })
+      .catch(() => {})
+      .finally(() => nav('/entrar'))
+
+  return (
+    <div className="min-h-screen bg-bg md:flex">
+      <Sidebar />
+      <div className="min-w-0 flex-1">
+        <header className="flex items-center justify-between gap-4 border-b border-line px-5 py-4 md:px-10">
+          <p className="font-mono text-xs text-muted">{me?.office ?? 'Silva Contabilidade'} / novembro 2026</p>
+          <div className="flex items-center gap-3">
+            <PaletteHint />
+            {me ? (
+              <>
+                <span className="chip chip-ok">conectado à API</span>
+                <button className="btn btn-sm" onClick={() => void logout()}>
+                  Sair
+                </button>
+              </>
+            ) : (
+              <span className="chip chip-warn">modo demonstração</span>
+            )}
+          </div>
+        </header>
+        {error && (
+          <p className="border-b border-rust/30 bg-rust/8 px-5 py-2 text-sm text-rust md:px-10" role="alert">
+            Não foi possível salvar: {error}
+          </p>
+        )}
+        <div className="px-5 py-8 md:px-10 md:py-10">
+          <Outlet />
         </div>
-      </header>
-      <div className="px-5 py-8 md:px-10 md:py-10">
-        <Outlet />
       </div>
     </div>
-  </div>
-)
+  )
+}
 
 export const AppLayout = () => (
   <AppStoreProvider>

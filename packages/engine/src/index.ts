@@ -1,3 +1,5 @@
 export * from './cnpj.ts'
 export * from './parsers.ts'
 export * from './reconcile.ts'
+export * from './totp.ts'
+export * from './password.ts'

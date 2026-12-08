@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { readFileSync } from 'node:fs'
-import { totp } from '../src/lib/totp'
+import { totp } from '@lastro/engine'
 import { expect, test } from './fixtures'
 
 test.describe('empresas clientes', () => {

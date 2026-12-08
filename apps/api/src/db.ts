@@ -5,7 +5,7 @@ import pg from 'pg'
 pg.types.setTypeParser(1082, v => v)
 pg.types.setTypeParser(1700, v => Number(v))
 
-export const createPool = (url: string) => new pg.Pool({ connectionString: url, max: 10 })
+export const createPool = (url: string, max = 10) => new pg.Pool({ connectionString: url, max })
 
 export const hashKey = (key: string) => createHash('sha256').update(key).digest('hex')
 

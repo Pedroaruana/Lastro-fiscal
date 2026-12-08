@@ -22,3 +22,8 @@ output "region" {
   description = "Vira a variável AWS_REGION no GitHub."
   value       = var.region
 }
+
+output "api_function_name" {
+  description = "Vira a variável API_FUNCTION_NAME no GitHub."
+  value       = local.api_enabled ? aws_lambda_function.api[0].function_name : ""
+}

@@ -43,3 +43,25 @@ Limite de 1 MB por requisição, 300 requisições por minuto, XML com `DOCTYPE`
 parametrizadas, cabeçalho de autorização fora dos logs e erros internos sem detalhes na resposta.
 
 As senhas `postgres` e `lastro_app` do `docker-compose.yml` são só para desenvolvimento local.
+
+## Autenticação
+
+Senha com `scrypt`, sessão em cookie `HttpOnly`, `Secure` e `SameSite=Strict` guardada no banco como hash, 2FA TOTP com
+códigos de recuperação de uso único, e limite de 10 tentativas por minuto. Integrações usam chave de API.
+
+## Publicação na AWS
+
+Publicada em Lambda atrás do CloudFront em `/v1/*` (https://d3f2v11kh1v87k.cloudfront.net/v1/me), com o banco no Neon
+(São Paulo, plano gratuito). O endereço direto da função recusa quem não vem pelo CloudFront. O código é atualizado pelo
+workflow de deploy a cada merge na `main`; as migrações são rodadas à mão (`pnpm --filter @lastro/api migrate`).
+
+Para recriar a infraestrutura do zero, com a sessão da AWS ativa:
+
+```bash
+pnpm --filter @lastro/api build:lambda
+cd infra/terraform/web
+terraform init -backend-config="path=<pasta fora do repositório>/web.tfstate"
+TF_VAR_database_url=... TF_VAR_origin_secret=... terraform apply
+```
+
+Depois, crie a variável `API_FUNCTION_NAME` no GitHub com o output `api_function_name`.

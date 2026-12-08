@@ -39,7 +39,7 @@ Requisitos: conta AWS, [AWS CLI](https://aws.amazon.com/cli/) e [Terraform](http
 2. **Provisionar.**
    ```bash
    cd infra/terraform/web
-   terraform init
+   terraform init -backend-config="path=<pasta fora do repositório>/web.tfstate"
    terraform plan
    terraform apply
    ```
