@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { reconcile } from '../demo/reconcile'
+import { reconcile } from '@lastro/engine'
 import { BENCH_CLIENT, synthesize } from './synthetic'
 
 describe('motor de conciliação em lote sintético', () => {

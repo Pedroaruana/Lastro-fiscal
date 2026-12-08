@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Logo } from '../../components/Logo'
-import { isValidCnpj, maskCnpj } from '../../lib/cnpj'
+import { isValidCnpj, maskCnpj } from '@lastro/engine'
 import { useSeo } from '../../lib/seo'
 
 const STEPS = ['Escritório', 'Equipe', 'E-mail', 'Banco'] as const

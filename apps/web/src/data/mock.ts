@@ -1,6 +1,6 @@
-import type { BankTx, FiscalDoc } from '../features/demo/parsers'
-import { reconcile } from '../features/demo/reconcile'
-import { completeCnpj } from '../lib/cnpj'
+import type { BankTx, FiscalDoc } from '@lastro/engine'
+import { reconcile } from '@lastro/engine'
+import { completeCnpj } from '@lastro/engine'
 
 export type DocStatus = 'recebido' | 'lendo' | 'conciliado' | 'divergente' | 'pendente' | 'aprovado' | 'rejeitado'
 export type Source = 'e-mail' | 'whatsapp' | 'upload' | 'api'

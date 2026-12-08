@@ -22,8 +22,11 @@ const onlyDigits = (s: string) => s.replace(/\D/g, '')
 
 const text = (root: Element | Document, selector: string) => root.querySelector(selector)?.textContent?.trim() ?? ''
 
-export const parseNfe = (xml: string): FiscalDoc => {
-  const doc = new DOMParser().parseFromString(xml, 'application/xml')
+export type XmlParser = { parseFromString: (xml: string, type: 'application/xml') => unknown }
+
+/** No navegador usa o DOMParser nativo; no Node, quem chama injeta um parser. */
+export const parseNfe = (xml: string, parser: XmlParser = new DOMParser()): FiscalDoc => {
+  const doc = parser.parseFromString(xml, 'application/xml') as Document
   if (doc.querySelector('parsererror')) throw new ParseError('XML inválido')
   const inf = doc.querySelector('infNFe')
   if (!inf) throw new ParseError('Não parece uma NF-e: falta o grupo infNFe')

@@ -1,4 +1,4 @@
-import type { BankTx, FiscalDoc } from './parsers'
+import type { BankTx, FiscalDoc } from './parsers.ts'
 
 export type MatchStatus = 'conciliado' | 'divergente' | 'pendente'
 

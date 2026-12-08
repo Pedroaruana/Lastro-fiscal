@@ -3,7 +3,8 @@ import { keywordRoute, toToolCall, type ToolCall } from '@lastro/agent-core'
 export type Routed = { call: ToolCall; source: string }
 
 const LOCAL = 'roteador local'
-const TIMEOUT_MS = 6000
+// A primeira chamada ao modelo pode levar uns 5 s.
+const TIMEOUT_MS = 12_000
 
 /** Pergunta ao modelo qual ferramenta usar. Sem resposta válida, decide localmente. */
 export const routeQuestion = async (question: string, companies: string[], request: typeof fetch = fetch): Promise<Routed> => {

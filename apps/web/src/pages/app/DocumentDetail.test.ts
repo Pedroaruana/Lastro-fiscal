@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { COMPANIES, INITIAL_DOCS } from '../../data/mock'
-import { parseNfe } from '../../features/demo/parsers'
+import { parseNfe } from '@lastro/engine'
 import { toNfeXml } from './DocumentDetail'
 
 describe('XML exportado do detalhe do documento', () => {

@@ -1,4 +1,4 @@
-import type { BankTx, FiscalDoc } from '../demo/parsers'
+import type { BankTx, FiscalDoc } from '@lastro/engine'
 
 export const BENCH_CLIENT = '12345678000195'
 

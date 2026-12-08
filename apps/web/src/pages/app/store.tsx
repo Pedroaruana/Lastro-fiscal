@@ -12,7 +12,7 @@ import {
   type Company,
   type DocStatus
 } from '../../data/mock'
-import { maskCnpj } from '../../lib/cnpj'
+import { maskCnpj } from '@lastro/engine'
 
 export const ME: Actor = { type: 'humano', name: 'Marina Costa' }
 
