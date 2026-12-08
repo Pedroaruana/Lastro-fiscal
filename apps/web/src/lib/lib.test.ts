@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { completeCnpj, isValidCnpj, maskCnpj } from './cnpj'
+import { completeCnpj, isValidCnpj, maskCnpj } from '@lastro/engine'
 import { passwordStrength } from './password'
 import { base32Decode, base32Encode, hotp, otpauthUri, recoveryCodes, totp, verifyTotp } from './totp'
 

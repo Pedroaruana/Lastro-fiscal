@@ -1,4 +1,4 @@
-import { reconcile } from '../demo/reconcile'
+import { reconcile } from '@lastro/engine'
 import { BENCH_CLIENT, synthesize } from './synthetic'
 
 export type BenchRequest = { size: number; runs: number }

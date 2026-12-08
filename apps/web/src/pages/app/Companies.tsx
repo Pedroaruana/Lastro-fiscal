@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { inboxAddress, REGIMES, type Company, type Regime } from '../../data/mock'
-import { isValidCnpj, maskCnpj, onlyDigits } from '../../lib/cnpj'
+import { isValidCnpj, maskCnpj, onlyDigits } from '@lastro/engine'
 import { brl, dateBR } from '../../lib/format'
 import { PageTitle } from './AppLayout'
 import { needsReview, STATUS_META, useStore, type CompanyInput } from './store'

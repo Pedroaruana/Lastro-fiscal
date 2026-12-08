@@ -1,8 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ParseError, parseNfe, parseOfx } from './parsers'
-import { nameSimilarity, reconcile } from './reconcile'
+import { ParseError, parseNfe, parseOfx } from '@lastro/engine'
+import { nameSimilarity, reconcile } from '@lastro/engine'
 
 const dir = join(__dirname, '../../../public/samples')
 const read = (f: string) => readFileSync(join(dir, f), 'utf8')

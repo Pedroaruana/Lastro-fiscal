@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+.git
+.claude
+**/test-results
+**/playwright-report
+**/.lighthouseci
+**/.terraform
+**/*.tfstate*
+**/*.tfvars
