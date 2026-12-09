@@ -1,8 +1,9 @@
-import { isValidCnpj, onlyDigits, parseNfe, ParseError, parseOfx, reconcile, type BankTx, type FiscalDoc } from '@lastro/engine'
+import { isValidCnpj, onlyDigits } from '@lastro/engine'
 import type { FastifyInstance } from 'fastify'
-import { DOMParser } from 'linkedom'
 import type pg from 'pg'
 import { asOffice, audit } from './db.ts'
+import { findCompany, importStatement, insertDocument, readNfe, reconcileCompany } from './ingest.ts'
+import { drain, enqueue } from './queue.ts'
 
 const uuid = { type: 'string', format: 'uuid' } as const
 const params = { type: 'object', required: ['id'], properties: { id: uuid } } as const
@@ -11,17 +12,7 @@ type IdParams = { Params: { id: string } }
 
 const notFound = { error: 'empresa não encontrada' }
 
-const findCompany = async (db: pg.PoolClient, id: string) =>
-  (await db.query<{ id: string; name: string; cnpj: string }>('select id, name, cnpj from companies where id = $1', [id])).rows[0]
-
-const readNfe = (body: unknown) => {
-  if (typeof body !== 'string' || !body.trim()) throw new ParseError('envie o XML no corpo, com content-type application/xml')
-  // Sem DTD: evita entidades externas e expansão de entidades.
-  if (/<!DOCTYPE|<!ENTITY/i.test(body)) throw new ParseError('XML com DOCTYPE não é aceito')
-  return parseNfe(body, new DOMParser() as unknown as Parameters<typeof parseNfe>[1])
-}
-
-export const routes = async (app: FastifyInstance, { pool }: { pool: pg.Pool }) => {
+export const routes = async (app: FastifyInstance, { pool, inlineQueue }: { pool: pg.Pool; inlineQueue: boolean }) => {
   const companyColumns = 'id, name, cnpj, bank, regime, contact, contact_email, created_at'
   const companyBody = {
     type: 'object',
@@ -131,99 +122,48 @@ export const routes = async (app: FastifyInstance, { pool }: { pool: pg.Pool }) 
 
   app.post<IdParams>('/companies/:id/documents', { schema: { params } }, async (request, reply) => {
     const nfe = readNfe(request.body)
-    const result = await asOffice(pool, request.officeId, async db => {
+    const doc = await asOffice(pool, request.officeId, async db => {
       const company = await findCompany(db, request.params.id)
-      if (!company) return null
-      if (nfe.issuerCnpj !== company.cnpj && nfe.recipientCnpj !== company.cnpj) return 'alheia' as const
-      const { rows } = await db.query(
-        `insert into documents (office_id, company_id, access_key, number, issued_at, issuer_cnpj, issuer_name, recipient_cnpj, recipient_name, amount)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning id, number, amount, status`,
-        [
-          request.officeId,
-          company.id,
-          nfe.id,
-          nfe.number,
-          nfe.issuedAt,
-          nfe.issuerCnpj,
-          nfe.issuerName,
-          nfe.recipientCnpj,
-          nfe.recipientName,
-          nfe.amount
-        ]
-      )
-      await audit(db, request.officeId, 'api', 'recebeu documento', `NF-e ${nfe.number}`)
-      return rows[0]
+      return company ? insertDocument(db, request.officeId, company, nfe) : null
     })
-    if (!result) return reply.code(404).send(notFound)
-    if (result === 'alheia') return reply.code(422).send({ error: 'a nota não é desta empresa (CNPJ não confere)' })
-    return reply.code(201).send(result)
+    return doc ? reply.code(201).send(doc) : reply.code(404).send(notFound)
   })
 
   app.post<IdParams>('/companies/:id/statements', { schema: { params } }, async (request, reply) => {
-    const txs = parseOfx(typeof request.body === 'string' ? request.body : '')
-    const result = await asOffice(pool, request.officeId, async db => {
-      if (!(await findCompany(db, request.params.id))) return null
-      let imported = 0
-      for (const t of txs) {
-        const r = await db.query(
-          `insert into bank_transactions (office_id, company_id, fitid, posted_at, amount, memo) values ($1, $2, $3, $4, $5, $6)
-           on conflict (office_id, company_id, fitid) do nothing`,
-          [request.officeId, request.params.id, t.id, t.postedAt, t.amount, t.memo]
-        )
-        imported += r.rowCount ?? 0
-      }
-      await audit(db, request.officeId, 'api', 'importou extrato', request.params.id, `${imported} lançamentos novos`)
-      return { received: txs.length, imported }
-    })
+    const ofx = typeof request.body === 'string' ? request.body : ''
+    const result = await asOffice(pool, request.officeId, async db =>
+      (await findCompany(db, request.params.id)) ? importStatement(db, request.officeId, request.params.id, ofx) : null
+    )
     return result ? reply.code(201).send(result) : reply.code(404).send(notFound)
   })
 
   app.post<IdParams>('/companies/:id/reconcile', { schema: { params } }, async (request, reply) => {
-    const summary = await asOffice(pool, request.officeId, async db => {
-      // Trava a empresa: duas conciliações simultâneas não disputam os mesmos lançamentos.
-      const company = (await db.query<{ id: string; cnpj: string }>('select id, cnpj from companies where id = $1 for update', [request.params.id]))
-        .rows[0]
-      if (!company) return null
-      const docs = (
-        await db.query<FiscalDoc>(
-          `select id, number, issued_at as "issuedAt", issuer_cnpj as "issuerCnpj", issuer_name as "issuerName",
-                  recipient_cnpj as "recipientCnpj", recipient_name as "recipientName", amount
-           from documents where company_id = $1 and status not in ('aprovado', 'rejeitado') order by issued_at, number`,
-          [company.id]
-        )
-      ).rows
-      const txs = (
-        await db.query<BankTx>(
-          `select id, posted_at as "postedAt", amount, memo from bank_transactions
-           where company_id = $1
-             and id not in (select tx_id from documents where tx_id is not null and status in ('aprovado', 'rejeitado'))
-           order by posted_at, id`,
-          [company.id]
-        )
-      ).rows
-      const { matches, orphanTxs } = reconcile(docs, txs, company.cnpj)
-      for (const m of matches) {
-        await db.query('update documents set status = $2, tx_id = $3, score = $4, diff = $5, reason = $6 where id = $1', [
-          m.doc.id,
-          m.status,
-          m.tx?.id ?? null,
-          m.score,
-          m.diff,
-          m.reason
-        ])
-      }
-      const count = (s: string) => matches.filter(m => m.status === s).length
-      const result = {
-        conciliado: count('conciliado'),
-        divergente: count('divergente'),
-        pendente: count('pendente'),
-        lancamentosSemNota: orphanTxs.length
-      }
-      await audit(db, request.officeId, 'motor', 'conciliou empresa', company.id, JSON.stringify(result))
-      return result
-    })
+    const summary = await asOffice(pool, request.officeId, db => reconcileCompany(db, request.officeId, request.params.id))
     return summary ?? reply.code(404).send(notFound)
   })
+
+  // Entrada assíncrona (n8n, e-mail): o arquivo vai para a fila e a resposta sai na hora.
+  app.post<{ Querystring: { company_id?: string } }>(
+    '/inbox',
+    { schema: { querystring: { type: 'object', additionalProperties: false, properties: { company_id: uuid } } } },
+    async (request, reply) => {
+      const body = typeof request.body === 'string' ? request.body : ''
+      if (!body.trim()) return reply.code(422).send({ error: 'envie o XML da NF-e ou o extrato OFX no corpo' })
+      const kind = body.includes('<STMTTRN>') ? 'ofx' : 'nfe'
+      const companyId = request.query.company_id ?? null
+      if (kind === 'ofx' && !companyId) return reply.code(422).send({ error: 'informe company_id para enviar extrato' })
+      const id = await asOffice(pool, request.officeId, db => enqueue(db, request.officeId, kind, body, companyId))
+      // Sem worker dedicado (função serverless), processa a fila antes de responder.
+      if (inlineQueue) await drain(pool, 5)
+      return reply.code(202).send({ id, status: 'queued' })
+    }
+  )
+
+  app.get('/jobs', async request =>
+    asOffice(pool, request.officeId, async db =>
+      (await db.query('select id, kind, status, attempts, result, created_at, finished_at from jobs order by created_at desc limit 50')).rows
+    )
+  )
 
   app.get<{ Querystring: { status?: string; company_id?: string; limit: number } }>(
     '/documents',

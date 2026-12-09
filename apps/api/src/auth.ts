@@ -183,6 +183,20 @@ export const authRoutes = async (app: FastifyInstance, { pool }: { pool: pg.Pool
     return { ok: true }
   })
 
+  // Uma chave por escritório: gerar outra invalida a anterior. Só o hash fica no banco.
+  app.post('/api-key', { config: strict }, async (request, reply) => {
+    const s = await session(request, reply)
+    if (!s) return reply
+    const key = `lst_${randomBytes(24).toString('hex')}`
+    return asOffice(pool, s.officeId, async db => {
+      const user = (await db.query<{ email: string }>('select email from users where id = $1', [s.userId])).rows[0]!
+      if (!notDemo(user.email)) return reply.code(422).send({ error: 'a conta de demonstração não gera chave de API' })
+      await db.query('update offices set api_key_hash = $2 where id = $1', [s.officeId, hashKey(key)])
+      await audit(db, s.officeId, 'usuário', 'gerou chave de API', 'integrações')
+      return { key }
+    })
+  })
+
   app.post<{ Body: { current: string; next: string } }>(
     '/password',
     { config: strict, schema: { body: body({ current: text(1, 200), next: text(8, 200) }) } },

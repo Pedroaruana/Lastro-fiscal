@@ -1,0 +1,42 @@
+{
+  "id": "lastroWebhook01",
+  "name": "Lastro - nota recebida por webhook",
+  "active": false,
+  "nodes": [
+    {
+      "id": "a1",
+      "name": "Receber arquivo",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "lastro-nota",
+      "parameters": { "httpMethod": "POST", "path": "lastro-nota", "options": { "rawBody": true } }
+    },
+    {
+      "id": "a2",
+      "name": "Enviar para a fila",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LASTRO_API_URL }}/v1/inbox",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "authorization", "value": "=Bearer {{ $env.LASTRO_API_KEY }}" },
+            { "name": "content-type", "value": "application/xml" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      }
+    }
+  ],
+  "connections": { "Receber arquivo": { "main": [[{ "node": "Enviar para a fila", "type": "main", "index": 0 }]] } },
+  "settings": {}
+}

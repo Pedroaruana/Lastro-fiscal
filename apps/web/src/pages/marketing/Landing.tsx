@@ -223,7 +223,7 @@ export const Landing = () => {
         eyebrow="Para desenvolvedores"
         title={
           <>
-            API, SDK e <em>MCP</em> desde o primeiro dia.
+            API, fila e <em>MCP</em> desde o primeiro dia.
           </>
         }
         sub="Integre o Lastro ao seu sistema ou deixe um agente de IA consultar as conciliações direto pelo Model Context Protocol."

@@ -6,6 +6,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY apps/agent/package.json apps/agent/
+COPY apps/mcp/package.json apps/mcp/
 COPY packages/agent-core/package.json packages/agent-core/
 COPY packages/engine/package.json packages/engine/
 RUN pnpm install --frozen-lockfile --prod --filter @lastro/api...

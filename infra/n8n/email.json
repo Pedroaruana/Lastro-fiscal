@@ -1,0 +1,41 @@
+{
+  "id": "lastroEmail0001",
+  "name": "Lastro - anexos por e-mail",
+  "active": false,
+  "nodes": [
+    {
+      "id": "b1",
+      "name": "Caixa de entrada",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "parameters": { "format": "resolved", "downloadAttachments": true, "dataPropertyAttachmentsPrefixName": "anexo_", "options": {} }
+    },
+    {
+      "id": "b2",
+      "name": "Enviar para a fila",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LASTRO_API_URL }}/v1/inbox",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "authorization", "value": "=Bearer {{ $env.LASTRO_API_KEY }}" },
+            { "name": "content-type", "value": "application/xml" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "anexo_0",
+        "options": {}
+      }
+    }
+  ],
+  "connections": { "Caixa de entrada": { "main": [[{ "node": "Enviar para a fila", "type": "main", "index": 0 }]] } },
+  "settings": {}
+}

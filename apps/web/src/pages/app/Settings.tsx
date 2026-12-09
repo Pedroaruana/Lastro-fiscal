@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { TEAM } from '../../data/mock'
+import { api, message } from '../../lib/api'
 import { PageTitle } from './AppLayout'
 import { useStore } from './store'
 
@@ -159,14 +160,23 @@ const Data = () => {
 const randomKey = () => `lst_live_${Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, '0')).join('')}`
 
 const Keys = () => {
-  const { log } = useStore()
-  const [keys, setKeys] = useState([{ id: 'k1', name: 'integração ERP', last4: 'a91f', created: '28/11/2026' }])
+  const { log, me } = useStore()
+  const [keys, setKeys] = useState(me ? [] : [{ id: 'k1', name: 'integração ERP', last4: 'a91f', created: '28/11/2026' }])
+  const [error, setError] = useState('')
   const [name, setName] = useState('')
   const [fresh, setFresh] = useState<string | null>(null)
 
-  const create = () => {
+  const create = async () => {
     const label = name.trim() || 'nova chave'
-    const key = randomKey()
+    let key: string
+    try {
+      // Com sessão, a chave vale de verdade na API e substitui a anterior.
+      key = me ? (await api<{ key: string }>('/auth/api-key', { method: 'POST', body: {} })).key : randomKey()
+    } catch (e) {
+      setError(message(e))
+      return
+    }
+    setError('')
     setKeys([...keys, { id: crypto.randomUUID(), name: label, last4: key.slice(-4), created: new Date().toLocaleDateString('pt-BR') }])
     setFresh(key)
     setName('')
@@ -186,6 +196,12 @@ const Keys = () => {
           </div>
         </div>
       )}
+      {error && (
+        <p className="mb-4 text-sm text-rust" role="alert">
+          {error}
+        </p>
+      )}
+      {me && <p className="mb-4 text-sm text-muted">Uma chave por escritório. Gerar outra invalida a anterior. Use no n8n e no MCP.</p>}
       {keys.map(k => (
         <Row key={k.id} title={k.name} sub={`lst_live_...${k.last4} / criada em ${k.created}`}>
           <button
@@ -201,7 +217,7 @@ const Keys = () => {
       ))}
       <div className="mt-6 flex max-w-lg gap-2">
         <input className="field" placeholder="Nome da chave" value={name} onChange={e => setName(e.target.value)} />
-        <button className="btn btn-primary shrink-0" onClick={create}>
+        <button className="btn btn-primary shrink-0" onClick={() => void create()}>
           Criar chave
         </button>
       </div>

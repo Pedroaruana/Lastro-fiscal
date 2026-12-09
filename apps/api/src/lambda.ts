@@ -10,7 +10,7 @@ let proxy: Promise<Proxy> | undefined
 
 const start = async () => {
   // Poucas conexões por instância: o pooler do Neon cuida do resto.
-  const app = await buildApp({ pool: createPool(url, 2), logger: true, docs: false, originSecret: process.env.ORIGIN_SECRET })
+  const app = await buildApp({ pool: createPool(url, 2), logger: true, docs: false, originSecret: process.env.ORIGIN_SECRET, inlineQueue: true })
   const handler = awsLambdaFastify(app) as unknown as Proxy
   await app.ready()
   return handler
