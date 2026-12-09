@@ -80,6 +80,17 @@ describe('conta e sessão', () => {
     expect((await post('/v1/auth/2fa/verify', { code: recoveryCodes[0] }, again)).statusCode).toBe(401)
   })
 
+  it('gera chave de API que funciona e substitui a anterior', async () => {
+    const verified = await post('/v1/auth/login', { email, password })
+    expect(verified.json()).toEqual({ mfaRequired: true })
+    // a sessão original continua válida
+    const first = (await post('/v1/auth/api-key', {}, session)).json().key
+    const call = (key: string) => app.inject({ method: 'GET', url: '/v1/companies', headers: { authorization: `Bearer ${key}` } })
+    expect((await call(first)).statusCode).toBe(200)
+    await post('/v1/auth/api-key', {}, session)
+    expect((await call(first)).statusCode).toBe(401)
+  })
+
   it('logout invalida a sessão no servidor', async () => {
     expect((await post('/v1/auth/logout', {}, session)).statusCode).toBe(200)
     expect((await get('/v1/me', session)).statusCode).toBe(401)
@@ -93,6 +104,7 @@ describe('conta de demonstração', () => {
     expect(docs.length).toBeGreaterThan(40)
     expect((await get('/v1/companies', session)).json()).toHaveLength(6)
     expect((await post('/v1/auth/2fa/setup', {}, session)).statusCode).toBe(422)
+    expect((await post('/v1/auth/api-key', {}, session)).statusCode).toBe(422)
 
     const open = docs.find((d: { status: string }) => d.status === 'pendente')
     const decided = await post(`/v1/documents/${open.id}/decision`, { status: 'aprovado', note: 'ok' }, session)

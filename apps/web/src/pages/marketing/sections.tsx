@@ -176,32 +176,29 @@ export const Engineering = () => {
 }
 
 const SNIPPETS = {
-  curl: `curl -X POST https://api.lastro.app/v1/documents \\
+  curl: `# chave em Configurações > Chaves de API
+curl -X POST https://d3f2v11kh1v87k.cloudfront.net/v1/companies/$EMPRESA/documents \\
   -H "Authorization: Bearer $LASTRO_API_KEY" \\
-  -H "Idempotency-Key: 6f1c2e" \\
-  -F "file=@nfe-4471.xml"
+  -H "Content-Type: application/xml" \\
+  --data-binary @nfe-4471.xml
+
+# 201 Created
+{ "number": "4471", "amount": 1240, "status": "recebido" }`,
+  sdk: `# entrada assíncrona: o arquivo vai para a fila (n8n, e-mail)
+curl -X POST https://d3f2v11kh1v87k.cloudfront.net/v1/inbox \\
+  -H "Authorization: Bearer $LASTRO_API_KEY" \\
+  -H "Content-Type: application/xml" \\
+  --data-binary @nfe-4471.xml
 
 # 202 Accepted
-{ "id": "doc_01J9", "status": "queued" }`,
-  sdk: `import { Lastro } from '@lastro/sdk'
-
-const lastro = new Lastro({ apiKey: process.env.LASTRO_API_KEY })
-
-const run = await lastro.reconciliations.create({
-  company: '12.345.678/0001-95',
-  period: '2026-11'
-})
-
-for await (const match of run.matches({ status: 'divergente' })) {
-  console.log(match.document.number, match.explanation)
-}`,
+{ "id": "b1c2...", "status": "queued" }`,
   mcp: `// claude_desktop_config.json
 {
   "mcpServers": {
     "lastro": {
-      "command": "npx",
-      "args": ["-y", "@lastro/mcp"],
-      "env": { "LASTRO_API_KEY": "lst_live_..." }
+      "command": "node",
+      "args": ["/caminho/Lastro-fiscal/apps/mcp/src/index.ts"],
+      "env": { "LASTRO_API_KEY": "lst_..." }
     }
   }
 }
@@ -249,7 +246,7 @@ const ArchDiagram = () => {
       {box(390, 10, 160, 'clientes MCP', 'Claude, agentes')}
       {box(105, 120, 160, 'api (Fastify)', 'auth, RLS, OpenAPI', true)}
       {box(390, 120, 160, 'mcp-server', 'tools tipadas')}
-      {box(105, 230, 160, 'SQS', 'fila + DLQ')}
+      {box(105, 230, 160, 'fila', 'Postgres, SKIP LOCKED')}
       {box(10, 340, 160, 'worker', 'parse e conciliação', true)}
       {box(200, 340, 160, 'agente IA', 'extração e explicação', true)}
       {box(390, 340, 160, 'PostgreSQL', 'RDS, RLS por tenant')}
@@ -284,7 +281,7 @@ export const Developers = () => {
               onClick={() => setTab(t)}
               className={`cursor-pointer border-b-2 px-4 py-3.5 font-mono text-xs transition ${tab === t ? 'border-sap text-ink' : 'border-transparent text-muted hover:text-ink'}`}
             >
-              {{ curl: 'REST', sdk: 'SDK TypeScript', mcp: 'MCP' }[t]}
+              {{ curl: 'REST', sdk: 'Fila', mcp: 'MCP' }[t]}
             </button>
           ))}
           <button onClick={() => void copy()} className="ml-auto cursor-pointer px-3 font-mono text-xs text-muted hover:text-sap">

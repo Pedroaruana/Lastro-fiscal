@@ -131,18 +131,28 @@ jobs:
       - run: pnpm test
 
   compose:
-    name: docker compose sobe a api
+    name: docker compose, worker e n8n de ponta a ponta
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose up -d --build
-      - name: Esperar a API responder
-        run: |
-          for i in $(seq 1 40); do
-            curl -sf http://127.0.0.1:3333/health && exit 0
-            sleep 3
-          done
-          docker compose ps -a
-          docker compose logs
-          exit 1
+      - run: bash infra/n8n/test.sh
+        working-directory: .
+
+  mcp:
+    name: servidor mcp
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: apps/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test

@@ -7,6 +7,7 @@ import Fastify, { type FastifyError } from 'fastify'
 import type pg from 'pg'
 import { authRoutes, COOKIE, readSession } from './auth.ts'
 import { officeByKey } from './db.ts'
+import { IngestError } from './ingest.ts'
 import { routes } from './routes.ts'
 
 declare module 'fastify' {
@@ -16,9 +17,16 @@ declare module 'fastify' {
   }
 }
 
-export type AppOptions = { pool: pg.Pool; logger?: boolean; rateLimitMax?: number; docs?: boolean; originSecret?: string }
+export type AppOptions = {
+  pool: pg.Pool
+  logger?: boolean
+  rateLimitMax?: number
+  docs?: boolean
+  originSecret?: string
+  inlineQueue?: boolean
+}
 
-export const buildApp = async ({ pool, logger = false, rateLimitMax = 300, docs = true, originSecret }: AppOptions) => {
+export const buildApp = async ({ pool, logger = false, rateLimitMax = 300, docs = true, originSecret, inlineQueue = false }: AppOptions) => {
   const app = Fastify({
     bodyLimit: 1024 * 1024,
     trustProxy: true,
@@ -49,6 +57,7 @@ export const buildApp = async ({ pool, logger = false, rateLimitMax = 300, docs 
 
   app.setErrorHandler((error: FastifyError & { code?: string }, request, reply) => {
     if (error instanceof ParseError) return reply.code(422).send({ error: error.message })
+    if (error instanceof IngestError) return reply.code(error.status).send({ error: error.message })
     if (error.code === '23505') return reply.code(409).send({ error: 'registro já existe' })
     if (error.statusCode && error.statusCode < 500) return reply.code(error.statusCode).send({ error: error.message })
     request.log.error(error)
@@ -74,7 +83,7 @@ export const buildApp = async ({ pool, logger = false, rateLimitMax = 300, docs 
       request.officeId = officeId
       request.userId = session?.userId ?? null
     })
-    await scope.register(routes, { prefix: '/v1', pool })
+    await scope.register(routes, { prefix: '/v1', pool, inlineQueue })
   })
 
   return app

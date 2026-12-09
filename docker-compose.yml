@@ -18,6 +18,8 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
     command: ['node', 'scripts/migrate.ts']
+    healthcheck:
+      disable: true
     environment:
       MIGRATION_DATABASE_URL: postgres://postgres:postgres@db:5432/lastro
     depends_on:
@@ -36,6 +38,34 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: ['node', 'src/worker.ts']
+    healthcheck:
+      disable: true
+    environment:
+      DATABASE_URL: postgres://lastro_app:lastro_app@db:5432/lastro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Opcional: docker compose --profile n8n up
+  n8n:
+    image: n8nio/n8n:1.100.1
+    profiles: ['n8n']
+    environment:
+      LASTRO_API_URL: http://api:3333
+      LASTRO_API_KEY: ${LASTRO_API_KEY:-}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: 'false'
+      N8N_SECURE_COOKIE: 'false'
+      N8N_DIAGNOSTICS_ENABLED: 'false'
+    ports:
+      - '127.0.0.1:5678:5678'
+    volumes:
+      - ./infra/n8n:/workflows:ro
 
 volumes:
   db-data:
