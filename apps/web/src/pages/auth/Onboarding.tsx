@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Logo } from '../../components/Logo'
-import { isValidCnpj, maskCnpj } from '@lastro/engine'
+import { maskCnpj } from '@lastro/engine'
+import { api, ApiError, message, unavailable } from '../../lib/api'
 import { useSeo } from '../../lib/seo'
 
 const STEPS = ['Escritório', 'Equipe', 'E-mail', 'Banco'] as const
@@ -31,12 +32,20 @@ export const Onboarding = () => {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || 'seu-escritorio'
 
-  const next = () => {
+  const next = async () => {
     if (step === 0) {
       if (office.name.trim().length < 2) return setError('Digite o nome do escritório')
-      if (!isValidCnpj(office.cnpj)) return setError('CNPJ inválido. Confira os dígitos.')
+      if (!office.cnpj.trim()) return setError('Digite o CNPJ')
     }
     setError('')
+    if (step === 0) {
+      // Sem API (modo demonstração) não há onde salvar: segue sem travar.
+      try {
+        await api('/office', { method: 'PUT', body: { name: office.name.trim(), cnpj: office.cnpj } })
+      } catch (e) {
+        if (!unavailable(e) && !(e instanceof ApiError && e.status === 401)) return setError(message(e))
+      }
+    }
     if (step === STEPS.length - 1) return nav('/app')
     setStep(s => s + 1)
   }
@@ -179,12 +188,13 @@ export const Onboarding = () => {
           </section>
         )}
 
+        {step > 0 && <p className="mt-6 font-mono text-xs text-muted">Prévia: esta etapa ainda não é salva nesta versão.</p>}
         {error && <p className="mt-5 text-sm text-rust">{error}</p>}
         <div className="mt-12 flex justify-between">
           <button className="btn" onClick={() => (step ? setStep(step - 1) : nav('/cadastro'))}>
             Voltar
           </button>
-          <button className="btn btn-primary" onClick={next}>
+          <button className="btn btn-primary" onClick={() => void next()}>
             {step === STEPS.length - 1 ? 'Abrir o painel' : 'Continuar'}
           </button>
         </div>

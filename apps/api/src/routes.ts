@@ -1,4 +1,4 @@
-import { isValidCnpj, onlyDigits } from '@lastro/engine'
+import { onlyDigits } from '@lastro/engine'
 import type { FastifyInstance } from 'fastify'
 import type pg from 'pg'
 import { asOffice, audit } from './db.ts'
@@ -37,6 +37,30 @@ export const routes = async (app: FastifyInstance, { pool, inlineQueue }: { pool
     b.contact_email ?? ''
   ]
 
+  app.put<{ Body: { name: string; cnpj: string } }>(
+    '/office',
+    {
+      schema: {
+        body: {
+          type: 'object',
+          required: ['name', 'cnpj'],
+          additionalProperties: false,
+          properties: { name: { type: 'string', minLength: 2, maxLength: 120 }, cnpj: { type: 'string', maxLength: 30 } }
+        }
+      }
+    },
+    async request =>
+      asOffice(pool, request.officeId, async db => {
+        const { rows } = await db.query<{ name: string; cnpj: string }>('update offices set name = $2, cnpj = $3 where id = $1 returning name, cnpj', [
+          request.officeId,
+          request.body.name.trim(),
+          onlyDigits(request.body.cnpj)
+        ])
+        await audit(db, request.officeId, 'usuário', 'atualizou o escritório', rows[0]!.name)
+        return rows[0]
+      })
+  )
+
   app.get('/me', async request =>
     asOffice(pool, request.officeId, async db => {
       const office = (await db.query<{ name: string }>('select name from offices where id = $1', [request.officeId])).rows[0]
@@ -53,7 +77,7 @@ export const routes = async (app: FastifyInstance, { pool, inlineQueue }: { pool
 
   app.put<{ Params: { id: string }; Body: CompanyBody }>('/companies/:id', { schema: { params, body: companyBody } }, async (request, reply) => {
     const cnpj = onlyDigits(request.body.cnpj)
-    if (!isValidCnpj(cnpj)) return reply.code(422).send({ error: 'CNPJ inválido' })
+    if (cnpj.length !== 14) return reply.code(422).send({ error: 'o CNPJ tem 14 números' })
     const company = await asOffice(pool, request.officeId, async db => {
       const { rows } = await db.query(
         `update companies set name = $2, cnpj = $3, bank = $4, regime = $5, contact = $6, contact_email = $7
@@ -106,7 +130,7 @@ export const routes = async (app: FastifyInstance, { pool, inlineQueue }: { pool
     { schema: { body: companyBody } },
     async (request, reply) => {
       const cnpj = onlyDigits(request.body.cnpj)
-      if (!isValidCnpj(cnpj)) return reply.code(422).send({ error: 'CNPJ inválido' })
+      if (cnpj.length !== 14) return reply.code(422).send({ error: 'o CNPJ tem 14 números' })
       const company = await asOffice(pool, request.officeId, async db => {
         const { rows } = await db.query(
           `insert into companies (office_id, name, cnpj, bank, regime, contact, contact_email)

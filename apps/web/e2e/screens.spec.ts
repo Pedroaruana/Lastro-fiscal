@@ -11,11 +11,11 @@ test.describe('empresas clientes', () => {
 
     const form = page.getByRole('form', { name: 'Nova empresa' })
     await form.getByLabel('Razão social').fill('Padaria Ipê Ltda')
-    await form.getByLabel('CNPJ').fill('11222333000182')
+    await form.getByLabel('CNPJ').fill('1122233300')
     await form.getByLabel('Responsável na empresa').fill('Clara Souza')
     await form.getByLabel('E-mail do responsável').fill('clara@padariaipe.com.br')
     await form.getByRole('button', { name: 'Cadastrar empresa' }).click()
-    await expect(form.getByText('CNPJ inválido')).toBeVisible()
+    await expect(form.getByText('O CNPJ tem 14 números.')).toBeVisible()
 
     await form.getByLabel('CNPJ').fill('12345678000195')
     await form.getByRole('button', { name: 'Cadastrar empresa' }).click()
@@ -128,4 +128,18 @@ test.describe('chat do agente', () => {
     await expect(page.getByText('ferramenta escolhida por: roteador local')).toBeVisible()
     await expect(page.getByText(/documentos divergentes, com diferença total/)).toBeVisible()
   })
+})
+
+test('o cadastro aceita qualquer CNPJ e salva o escritório na API', async ({ page }) => {
+  let saved: unknown
+  await page.route('**/v1/office', route => {
+    saved = route.request().postDataJSON()
+    return route.fulfill({ json: {} })
+  })
+  await page.goto('/onboarding')
+  await page.getByLabel('Nome').fill('Contabilidade Nova')
+  await page.getByLabel('CNPJ').fill('48431548041')
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await expect(page.getByText('esta etapa ainda não é salva')).toBeVisible()
+  expect(saved).toEqual({ name: 'Contabilidade Nova', cnpj: '48.431.548/041' })
 })
