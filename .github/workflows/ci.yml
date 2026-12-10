@@ -156,3 +156,25 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+
+  load:
+    name: carga (k6) e métricas no grafana
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: bash infra/k6/run.sh
+        working-directory: .
+
+  kubernetes:
+    name: helm num cluster kind
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash infra/k8s/test.sh
+        working-directory: .
+

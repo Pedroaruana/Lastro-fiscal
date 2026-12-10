@@ -1,0 +1,18 @@
+# GitOps: o ArgoCD mantém o cluster igual ao que está na main. Não é testado no CI.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: lastro
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Pedroaruana/Lastro-fiscal.git
+    targetRevision: main
+    path: infra/helm/lastro
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: lastro
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]

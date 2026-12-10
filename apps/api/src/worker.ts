@@ -1,3 +1,4 @@
+import './telemetry.ts'
 import { createPool } from './db.ts'
 import { processNext } from './queue.ts'
 

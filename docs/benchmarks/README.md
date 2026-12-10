@@ -33,3 +33,8 @@ O CI falha se qualquer página cair abaixo de 90 em performance ou 95 nas outras
 
 **Próximo ponto de atenção:** CLS de `/legal` está em 0,104, logo acima do limite "bom" de 0,1.
 A causa provável é a troca das fontes web; dá para resolver com `preload` e `size-adjust`.
+
+## Carga, fila e otimização (10/12/2026)
+
+Ver [load.json](./load.json) e [operação](../operacao.md). Gravar a conciliação de 1.000 notas caiu de 330 ms para 56 ms
+(-83%) ao trocar um `UPDATE` por nota por um único `UPDATE` com `unnest`.

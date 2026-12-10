@@ -1,6 +1,7 @@
 import { ParseError } from '@lastro/engine'
 import type pg from 'pg'
 import { asOffice, audit } from './db.ts'
+import { countJob } from './observe.ts'
 import { companyForNfe, findCompany, importStatement, IngestError, insertDocument, readNfe, reconcileCompany } from './ingest.ts'
 
 export type Job = {
@@ -40,6 +41,7 @@ const run = async (db: pg.PoolClient, job: Job) => {
 
 const finish = (pool: pg.Pool, job: Job, status: 'done' | 'failed', result: string) =>
   asOffice(pool, job.office_id, async db => {
+    countJob(job.kind, status)
     // O conteúdo do arquivo não fica guardado depois de processado.
     await db.query("update jobs set status = $2, result = $3, payload = '', finished_at = now() where id = $1", [job.id, status, result])
     if (status === 'failed') await audit(db, job.office_id, 'motor', 'falhou ao processar arquivo', job.id, result)

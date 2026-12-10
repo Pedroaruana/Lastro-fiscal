@@ -1,0 +1,7 @@
+{
+  "measuredAt": "2026-12-10",
+  "environment": "GitHub Actions ubuntu-latest, docker compose (API, worker, PostgreSQL 17 e Grafana)",
+  "reconcileWrite": { "documents": 1000, "runs": 5, "rowByRowMs": 330, "batchMs": 56 },
+  "k6": { "virtualUsers": 20, "requests": 62357, "requestsPerSecond": 1134, "p95Ms": 47, "medianMs": 12, "errorRate": 0 },
+  "pipeline": { "documents": 200, "acceptedSeconds": 0.4, "totalSeconds": 2.4, "msPerDocument": 12 }
+}

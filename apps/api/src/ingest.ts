@@ -1,4 +1,4 @@
-import { parseNfe, ParseError, parseOfx, reconcile, type BankTx, type FiscalDoc } from '@lastro/engine'
+import { parseNfe, ParseError, parseOfx, reconcile, type BankTx, type FiscalDoc, type Match } from '@lastro/engine'
 import { DOMParser } from 'linkedom'
 import type pg from 'pg'
 import { audit } from './db.ts'
@@ -65,6 +65,23 @@ export const importStatement = async (db: pg.PoolClient, officeId: string, compa
   return { received: txs.length, imported }
 }
 
+/** Grava todos os resultados num único UPDATE, em vez de uma ida ao banco por documento. */
+export const saveMatches = (db: pg.PoolClient, matches: Match[]) =>
+  db.query(
+    `update documents d set status = u.status, tx_id = u.tx_id, score = u.score, diff = u.diff, reason = u.reason
+     from unnest($1::uuid[], $2::text[], $3::uuid[], $4::numeric[], $5::numeric[], $6::text[])
+       as u(id, status, tx_id, score, diff, reason)
+     where d.id = u.id`,
+    [
+      matches.map(m => m.doc.id),
+      matches.map(m => m.status),
+      matches.map(m => m.tx?.id ?? null),
+      matches.map(m => m.score),
+      matches.map(m => m.diff),
+      matches.map(m => m.reason)
+    ]
+  )
+
 export const reconcileCompany = async (db: pg.PoolClient, officeId: string, companyId: string) => {
   // Trava a empresa: duas conciliações simultâneas não disputam os mesmos lançamentos.
   const company = (await db.query<Company>('select id, cnpj from companies where id = $1 for update', [companyId])).rows[0]
@@ -87,16 +104,7 @@ export const reconcileCompany = async (db: pg.PoolClient, officeId: string, comp
     )
   ).rows
   const { matches, orphanTxs } = reconcile(docs, txs, company.cnpj)
-  for (const m of matches) {
-    await db.query('update documents set status = $2, tx_id = $3, score = $4, diff = $5, reason = $6 where id = $1', [
-      m.doc.id,
-      m.status,
-      m.tx?.id ?? null,
-      m.score,
-      m.diff,
-      m.reason
-    ])
-  }
+  await saveMatches(db, matches)
   const count = (s: string) => matches.filter(m => m.status === s).length
   const result = {
     conciliado: count('conciliado'),

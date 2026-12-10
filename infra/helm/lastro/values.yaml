@@ -1,0 +1,23 @@
+image:
+  repository: lastro-api
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Crie o Secret à parte (nunca no git) com DATABASE_URL, MIGRATION_DATABASE_URL e APP_DB_PASSWORD.
+existingSecret: lastro-secrets
+
+api:
+  replicas: 2
+  maxReplicas: 6
+  targetCPU: 70
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+
+worker:
+  replicas: 1
+  resources:
+    requests: { cpu: 50m, memory: 96Mi }
+    limits: { cpu: 300m, memory: 192Mi }
+
+otlpEndpoint: ''

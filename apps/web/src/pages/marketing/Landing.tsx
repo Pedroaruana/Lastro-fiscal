@@ -212,7 +212,7 @@ export const Landing = () => {
             Números medidos, <em>não prometidos.</em>
           </>
         }
-        sub="Cada métrica abaixo vem de um benchmark versionado no repositório e é atualizada pelo CI a cada release."
+        sub="Cada métrica abaixo vem de um benchmark versionado no repositório, com o método descrito."
         className="bg-bg/95 pt-0"
       >
         <Engineering />
