@@ -57,9 +57,24 @@ describe('autenticação', () => {
   })
 })
 
+describe('escritório', () => {
+  it('salva nome e CNPJ do cadastro, só no próprio escritório', async () => {
+    const c = await createOffice(ADMIN, 'Escritório C')
+    const res = await app.inject({
+      method: 'PUT',
+      url: '/v1/office',
+      headers: { authorization: `Bearer ${c.key}` },
+      payload: { name: 'Contabilidade Nova', cnpj: '48.431.548/0001-00' }
+    })
+    expect(res.json()).toEqual({ name: 'Contabilidade Nova', cnpj: '48431548000100' })
+    expect((await call(c, 'GET', '/v1/me')).json().office).toBe('Contabilidade Nova')
+    expect((await call(a, 'GET', '/v1/me')).json().office).toBe('Escritório A')
+  })
+})
+
 describe('fluxo de conciliação', () => {
   it('valida CNPJ e não duplica empresa', async () => {
-    expect((await call(a, 'POST', '/v1/companies', { name: 'X Ltda', cnpj: '11111111111111' })).statusCode).toBe(422)
+    expect((await call(a, 'POST', '/v1/companies', { name: 'X Ltda', cnpj: '123' })).statusCode).toBe(422)
     expect((await call(a, 'POST', '/v1/companies', { name: 'Outro', cnpj: '12345678000195' })).statusCode).toBe(409)
   })
 

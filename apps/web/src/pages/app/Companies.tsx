@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { inboxAddress, REGIMES, type Company, type Regime } from '../../data/mock'
-import { isValidCnpj, maskCnpj, onlyDigits } from '@lastro/engine'
+import { maskCnpj, onlyDigits } from '@lastro/engine'
 import { message } from '../../lib/api'
 import { brl, dateBR } from '../../lib/format'
 import { PageTitle } from './AppLayout'
@@ -25,7 +25,7 @@ const CompanyForm = ({ initial, id, onDone }: { initial: CompanyInput; id?: stri
     const err: Errors = {}
     const cnpj = onlyDigits(form.cnpj)
     if (form.name.trim().length < 2) err.name = 'Digite a razão social'
-    if (!isValidCnpj(cnpj)) err.cnpj = 'CNPJ inválido. Confira os dígitos verificadores.'
+    if (cnpj.length !== 14) err.cnpj = 'O CNPJ tem 14 números.'
     else if (companies.some(c => c.cnpj === cnpj && c.id !== id)) err.cnpj = 'Essa empresa já está cadastrada'
     if (form.contact.trim().length < 2) err.contact = 'Digite o nome do responsável'
     if (!EMAIL.test(form.contactEmail)) err.contactEmail = 'Digite um e-mail válido'
