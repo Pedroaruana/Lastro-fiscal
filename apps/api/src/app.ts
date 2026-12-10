@@ -8,6 +8,7 @@ import type pg from 'pg'
 import { authRoutes, COOKIE, readSession } from './auth.ts'
 import { officeByKey } from './db.ts'
 import { IngestError } from './ingest.ts'
+import { observe } from './observe.ts'
 import { routes } from './routes.ts'
 
 declare module 'fastify' {
@@ -32,6 +33,8 @@ export const buildApp = async ({ pool, logger = false, rateLimitMax = 300, docs 
     trustProxy: true,
     logger: logger && { redact: ['req.headers.authorization'] }
   })
+
+  observe(app)
 
   // Em produção só o CloudFront conhece o segredo: o endereço direto da função recusa.
   if (originSecret)

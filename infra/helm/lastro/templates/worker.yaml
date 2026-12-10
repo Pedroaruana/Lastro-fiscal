@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-worker
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels: { app: {{ .Release.Name }}-worker }
+  template:
+    metadata:
+      labels: { app: {{ .Release.Name }}-worker }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: worker
+          image: {{ include "lastro.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ['node', 'src/worker.ts']
+          env:
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: {{ .Values.existingSecret }}, key: DATABASE_URL } }
+            - { name: OTEL_SERVICE_NAME, value: lastro-worker }
+            - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: {{ .Values.otlpEndpoint | quote }} }
+          resources: {{- toYaml .Values.worker.resources | nindent 12 }}
+          securityContext: {{- include "lastro.security" . | nindent 12 }}
